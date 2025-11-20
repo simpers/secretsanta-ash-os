@@ -6,6 +6,13 @@ end
 
 missing_env = fn env -> "environment variable #{env} is missing." end
 
+port = String.to_integer(System.get_env("PORT") || "4000")
+port_secure = String.to_integer(System.get_env("PORT_TLS") || "4443")
+
+config :secret_santa, SecretSantaWeb.Endpoint,
+  http: [port: port],
+  https: [port: port_secure]
+
 if config_env() == :prod do
   sender_email =
     System.get_env("SENDER_EMAIL") ||
@@ -45,7 +52,6 @@ if config_env() == :prod do
       """
 
   host = System.get_env("PHX_HOST") || "example.com"
-  port = String.to_integer(System.get_env("PORT") || "4000")
 
   config :secret_santa, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
@@ -57,7 +63,6 @@ if config_env() == :prod do
       # See the documentation on https://hexdocs.pm/plug_cowboy/Plug.Cowboy.html
       # for details about using IPv6 vs IPv4 and loopback vs public addresses.
       ip: {0, 0, 0, 0, 0, 0, 0, 0},
-      port: port,
     ],
     secret_key_base: secret_key_base
 

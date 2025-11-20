@@ -38,18 +38,13 @@ end
 
 # esbuild
 config :esbuild,
-  version: "0.17.11",
+  version: "0.27.0",
   default: [
     args:
       ~w(js/app.js --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/*),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)},
   ]
-
-# PetalComponents
-config :petal_components,
-       :error_translator_function,
-       {SecretSantaWeb.ErrorHelpers, :translate_error}
 
 # Spark configuration
 config :spark, :formatter,
@@ -70,10 +65,9 @@ config :spark, :formatter,
 
 # Tailwind
 config :tailwind,
-  version: "3.3.2",
+  version: "4.1.17",
   default: [
     args: ~w(
-      --config=tailwind.config.js
       --input=css/app.css
       --output=../priv/static/assets/app.css
     ),

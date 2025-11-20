@@ -5,11 +5,12 @@ defmodule SecretSanta.MixProject do
     [
       app: :secret_santa,
       version: version(),
-      elixir: "~> 1.14",
+      elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
+      docs: docs(),
       releases: releases(),
     ]
   end
@@ -38,6 +39,22 @@ defmodule SecretSanta.MixProject do
     |> Enum.join("-")
   end
 
+  @components ~w(component components)a
+
+  defp docs() do
+    [
+      main: "SecretSanta",
+      source_ref: "v#{version()}",
+      formatters: ["html"],
+      output: "priv/static/doc",
+
+      # Grouping
+      groups_for_docs: [
+        Components: &(&1[:kind] in @components or &1[:type] in @components),
+      ],
+    ]
+  end
+
   defp releases() do
     [
       secret_santa: [
@@ -63,7 +80,7 @@ defmodule SecretSanta.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps() do
     [
-      # ash
+      # Ash
       {:ash, "~> 3.4"},
       {:ash_authentication, "~> 4.0"},
       {:ash_authentication_phoenix, "~> 2.0"},
@@ -77,10 +94,10 @@ defmodule SecretSanta.MixProject do
       {:castore, "~> 1.0", override: true},
 
       # clustering
-      {:dns_cluster, "~> 0.1.1"},
+      {:dns_cluster, "~> 0.2"},
 
       # data & formats
-      {:gettext, "~> 0.20"},
+      {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:nanoid, "~> 2.1"},
       {:number, "~> 1.0"},
@@ -102,14 +119,13 @@ defmodule SecretSanta.MixProject do
 
       # http server
       {:bandit, "~> 1.0"},
-      {:petal_components, "~> 2.4"},
-      {:phoenix, "~> 1.7.9"},
+      {:phoenix, "~> 1.8"},
       {:phoenix_html, "~> 4.0"},
       {:plug_early_hints, "~> 0.1"},
       {:remote_ip, "~> 1.0"},
 
       # liveview
-      {:phoenix_live_view, "~> 1.0.0-rc.6", override: true},
+      {:phoenix_live_view, "~> 1.0", override: true},
 
       # oban
       {:oban, "~> 2.16"},
@@ -136,10 +152,11 @@ defmodule SecretSanta.MixProject do
 
       # tools
       {:credo, "~> 1.7", only: :dev},
-      {:esbuild, "~> 0.7", runtime: Mix.env() == :dev},
+      {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
+      {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:faker, ">= 0.0.0", only: [:test]},
       {:floki, ">= 0.36.2", only: :test},
-      {:freedom_formatter, ">= 2.0.0", only: [:dev, :test]},
+      {:freedom_formatter, "~> 2.1", only: [:dev, :test]},
       {:hammox, "~> 0.7.0", only: :test},
       {:heroicons,
        github: "tailwindlabs/heroicons",
@@ -148,10 +165,11 @@ defmodule SecretSanta.MixProject do
        app: false,
        compile: false,
        depth: 1},
+      {:igniter, "~> 0.5", only: :dev},
       {:phoenix_live_dashboard, "~> 0.8"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:smokestack, "~> 0.9", only: [:dev, :test]},
-      {:tailwind, "~> 0.2", runtime: Mix.env() == :dev},
+      {:sourceror, "~> 1.7", only: [:dev, :test]},
+      {:tailwind, "~> 0.4", runtime: Mix.env() == :dev},
     ]
   end
 

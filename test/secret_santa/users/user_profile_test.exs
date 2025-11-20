@@ -2,30 +2,52 @@ defmodule SecretSanta.Users.UserProfileTest do
   @moduledoc false
 
   use SecretSanta.DataCase, async: true
-  use SecretSantaTest.Factory
 
+  import ExUnitProperties
+
+  import Ash.Generator,
+    only: [
+      action_input: 3,
+    ]
+
+  import SecretSantaGenerator.AccountsGenerator, only: [account_input: 0]
+
+  alias SecretSanta.Actors
   alias SecretSanta.Users
   alias SecretSanta.Users.UserProfile
 
-  setup ctx do
-    SecretSantaTest.Factory.prepare_test_context([], ctx)
+  defp generators() do
+    %{
+      account: account_input(),
+      name: Faker.Person.first_name(),
+    }
   end
 
-  describe "create_by_sign_up" do
-    @tag feature: :users
-    test "successfully creates a user profile and account" do
-      user_profile_params = %{name: name} = params!(UserProfile, variant: :invitation)
+  describe "UserProfile.create_by_invitation" do
+    @describetag feature: :users
 
-      user_profile =
-        %UserProfile{account: account} =
-        Users.create_user_profile_by_invitation!(user_profile_params,
-          actor: SecretSanta.Actors.admin()
-        )
+    property "accepts all valid inputs" do
+      check all(input <- action_input(UserProfile, :create_by_invitation, generators())) do
+        cset =
+          Users.changeset_to_create_user_profile_by_invitation(
+            input,
+            actor: Actors.system()
+          )
 
-      assert user_profile.name == name
+        assert cset.valid?, """
+        #{inspect(cset.errors, pretty: true)}
+        """
+      end
+    end
 
-      assert Ash.CiString.to_comparable_string(account.email) ==
-               get_in(user_profile_params, [:account, :email])
+    property "can create all valid inputs" do
+      check all(input <- action_input(UserProfile, :create_by_invitation, generators())) do
+        assert {:ok, %UserProfile{}} =
+                 Users.create_user_profile_by_invitation(
+                   input,
+                   actor: Actors.system()
+                 )
+      end
     end
   end
 end

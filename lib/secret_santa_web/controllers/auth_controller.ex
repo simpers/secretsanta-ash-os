@@ -30,7 +30,7 @@ defmodule SecretSantaWeb.AuthController do
     return_to = get_session(conn, :return_to) || ~p"/"
 
     conn
-    |> clear_session()
+    |> clear_session(:secret_santa)
     |> redirect(to: return_to)
   end
 end

@@ -3,7 +3,7 @@ defmodule SecretSanta.Groups.Group do
   A group of people playing Secret Santa.
   """
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
     domain: SecretSanta.Groups,
     authorizers: [Ash.Policy.Authorizer],
     data_layer: AshPostgres.DataLayer,
@@ -12,18 +12,11 @@ defmodule SecretSanta.Groups.Group do
       Ash.Notifier.PubSub,
     ]
 
-  use Repeated.GetBy
-  use Repeated.GetById
-  use Repeated.NanoId
-  use Repeated.ListActions
-  use Repeated.SoftDelete
-  use Repeated.Timestamps
-
   alias SecretSanta.Changes.AppendLeadAsParticipant
   alias SecretSanta.Changes.ShuffleGroup
   alias SecretSanta.Groups.Budget
-  alias SecretSanta.Groups.UserGroup
   alias SecretSanta.Groups.Pair
+  alias SecretSanta.Groups.UserGroup
   alias SecretSanta.Users.UserProfile
 
   @accept_create [
@@ -52,6 +45,13 @@ defmodule SecretSanta.Groups.Group do
     :rejections,
     :user_count,
   ]
+
+  resource do
+    description "A resource representing a group of people that are playing Secret Santa."
+
+    short_name :group
+    plural_name :groups
+  end
 
   actions do
     get_by_id prepare: [load: @default_loads]
@@ -121,8 +121,6 @@ defmodule SecretSanta.Groups.Group do
       accept []
       require_atomic? false
 
-
-
       change {ShuffleGroup, [data_key: :participants]}
     end
 
@@ -175,6 +173,17 @@ defmodule SecretSanta.Groups.Group do
 
       default []
     end
+  end
+
+  aggregates do
+    count :invitee_count, :invitees
+    count :participant_count, :participants
+    count :rejection_count, :rejections
+    count :user_count, :all_users
+  end
+
+  calculations do
+    calculate :can_shuffle, :boolean, expr(participant_count > 2)
   end
 
   relationships do
@@ -236,10 +245,8 @@ defmodule SecretSanta.Groups.Group do
   end
 
   policies do
-    # Admin will bypass anything
-    bypass actor_attribute_equals(:admin, true) do
-      authorize_if always()
-    end
+    admin_bypass()
+    system_bypass()
 
     policy action_type(:read) do
       authorize_if relates_to_actor_via([:lead_santa, :account])
@@ -259,7 +266,6 @@ defmodule SecretSanta.Groups.Group do
     repo SecretSanta.Repo
 
     table "groups"
-    # base_filter_sql "deleted_at IS NULL"
 
     references do
       reference :lead_santa,
@@ -267,24 +273,5 @@ defmodule SecretSanta.Groups.Group do
         on_update: :update,
         name: "group_to_lead_santa_fkey"
     end
-  end
-
-  resource do
-    description "A resource representing a group of people that are playing Secret Santa."
-    # base_filter is_nil: :deleted_at
-
-    short_name :group
-    plural_name :groups
-  end
-
-  aggregates do
-    count :invitee_count, :invitees
-    count :participant_count, :participants
-    count :rejection_count, :rejections
-    count :user_count, :all_users
-  end
-
-  calculations do
-    calculate :can_shuffle, :boolean, expr(participant_count > 2)
   end
 end

@@ -3,7 +3,7 @@ defmodule SecretSanta.Groups.Budget do
   An embedded struct that contains
   """
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
     data_layer: :embedded
 
   actions do
@@ -40,9 +40,6 @@ defimpl String.Chars, for: SecretSanta.Groups.Budget do
 
   @opts Currency.currency_opts()
 
-  def to_string(nil),
-    do: "n/a"
-
   def to_string(%Budget{min: nil, max: nil}),
     do: "n/a"
 
@@ -61,6 +58,9 @@ defimpl String.Chars, for: SecretSanta.Groups.Budget do
     ]
     |> Enum.join(" - ")
   end
+
+  def to_string(_),
+    do: "n/a"
 
   # defp dec_to_string(nil), do: "n/a"
   # defp dec_to_string(val = %Decimal{}), do: Decimal.to_string(val)

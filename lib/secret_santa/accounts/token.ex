@@ -3,7 +3,8 @@ defmodule SecretSanta.Accounts.Token do
   Authentication tokens.
   """
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
+    skip_docs?: true,
     domain: SecretSanta.Accounts,
     authorizers: [Ash.Policy.Authorizer],
     data_layer: AshPostgres.DataLayer,

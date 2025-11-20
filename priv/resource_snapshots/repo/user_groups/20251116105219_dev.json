@@ -4,6 +4,7 @@
       "allow_nil?": false,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": true,
       "references": {
         "deferrable": false,
@@ -25,6 +26,7 @@
         "schema": "public",
         "table": "user_profiles"
       },
+      "scale": null,
       "size": null,
       "source": "user_id",
       "type": "text"
@@ -33,6 +35,7 @@
       "allow_nil?": false,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": true,
       "references": {
         "deferrable": false,
@@ -54,6 +57,7 @@
         "schema": "public",
         "table": "groups"
       },
+      "scale": null,
       "size": null,
       "source": "group_id",
       "type": "text"
@@ -62,8 +66,10 @@
       "allow_nil?": true,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": false,
       "references": null,
+      "scale": null,
       "size": null,
       "source": "hint_for_santa",
       "type": "text"
@@ -72,8 +78,10 @@
       "allow_nil?": true,
       "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
       "generated?": false,
+      "precision": null,
       "primary_key?": false,
       "references": null,
+      "scale": null,
       "size": null,
       "source": "invited_at",
       "type": "utc_datetime_usec"
@@ -82,8 +90,10 @@
       "allow_nil?": true,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": false,
       "references": null,
+      "scale": null,
       "size": null,
       "source": "accepted_at",
       "type": "utc_datetime_usec"
@@ -92,8 +102,10 @@
       "allow_nil?": true,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": false,
       "references": null,
+      "scale": null,
       "size": null,
       "source": "rejected_at",
       "type": "utc_datetime_usec"
@@ -102,8 +114,10 @@
       "allow_nil?": true,
       "default": "nil",
       "generated?": false,
+      "precision": null,
       "primary_key?": false,
       "references": null,
+      "scale": null,
       "size": null,
       "source": "hint_requested_at",
       "type": "utc_datetime_usec"
@@ -114,7 +128,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "09E314448F0686A6B5609AA54CD68F0917DF80C2F6C47FC8A43F8168ECFCA797",
+  "hash": "C27639EE85FA676CDD9582C8ED34998A71F25E481DA5C1BF26E042CF09E7DEE0",
   "identities": [],
   "multitenancy": {
     "attribute": null,

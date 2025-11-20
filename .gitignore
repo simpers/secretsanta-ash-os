@@ -27,6 +27,7 @@ secret_santa-*.tar
 
 # Ignore assets that are produced by build tools.
 /priv/static/assets/
+/priv/static/doc/
 
 # Ignore digested assets cache.
 /priv/static/cache_manifest.json
@@ -48,5 +49,5 @@ assets/css/_components.css
 /.elixir_ls/
 /ci/cicd-key
 /ci/cicd-key.pub
-/**/*secret*.ex
+/config/**/*secret*.exs
 /**secrets**/*

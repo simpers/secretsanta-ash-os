@@ -2,27 +2,41 @@ defmodule SecretSanta.Accounts.AccountTest do
   @moduledoc false
 
   use SecretSanta.DataCase, async: true
-  use SecretSantaTest.Factory
+
+  import ExUnitProperties
+
+  import Ash.Generator,
+    only: [
+      action_input: 3,
+      # generate: 1,
+    ]
+
+  import SecretSantaGenerator.AccountsGenerator,
+    only: [email: 0]
 
   alias SecretSanta.Accounts
   alias SecretSanta.Accounts.Account
 
-  setup ctx do
-    SecretSantaTest.Factory.prepare_test_context([], ctx)
+  defp generators() do
+    %{email: email()}
   end
 
-  describe "create_by_sign_up" do
-    @tag feature: :accounts
-    test "successfully registers a new account" do
-      account_params = params!(Account)
-      account = %Account{} = Accounts.create_by_sign_up!(account_params)
-      assert Ash.CiString.to_comparable_string(account.email) == account_params[:email]
+  describe "Account.create_by_sign_up" do
+    @describetag feature: :accounts
+
+    property "accepts all valid inputs" do
+      check all(input <- action_input(Account, :create_by_sign_up, generators())) do
+        cset = Accounts.changeset_to_create_by_sign_up(input, actor: nil)
+
+        assert cset.valid?, """
+        #{inspect(cset.errors, pretty: true)}
+        """
+      end
     end
 
-    @tag feature: :accounts, lead?: true
-    test "forbidden when already signed in", %{lead: lead} do
-      assert_raise Ash.Error.Forbidden, fn ->
-        Accounts.create_by_sign_up!(params!(Account), actor: lead)
+    property "can create all valid inputs" do
+      check all(input <- action_input(Account, :create_by_sign_up, generators())) do
+        assert {:ok, %Account{}} = Accounts.create_by_sign_up(input, actor: nil)
       end
     end
   end

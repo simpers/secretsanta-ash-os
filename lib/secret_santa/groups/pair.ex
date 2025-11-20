@@ -1,7 +1,7 @@
 defmodule SecretSanta.Groups.Pair do
   @moduledoc false
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
     data_layer: :embedded
 
   actions do

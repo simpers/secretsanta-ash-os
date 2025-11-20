@@ -1,5 +1,5 @@
 excluded = [
-  :skip
+  :skip,
 ]
 
 ExUnit.start(exclude: excluded)

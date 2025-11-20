@@ -24,7 +24,8 @@ config :secret_santa,
   build_git_sha: resolve_git_sha_env.(),
   ecto_repos: [SecretSanta.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true],
-  noreply_sender_email: "noreply@local.domain"
+  noreply_sender_email: "noreply@local.domain",
+  base_resources: [SecretSanta.Resource]
 
 # Configures the endpoint
 config :secret_santa, SecretSantaWeb.Endpoint,

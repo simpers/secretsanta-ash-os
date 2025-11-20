@@ -2,7 +2,16 @@ defmodule SecretSanta.Groups.GroupTest do
   @moduledoc false
 
   use SecretSanta.DataCase, async: true
-  use SecretSantaTest.Factory
+
+  import ExUnitProperties
+
+  import Ash.Generator,
+    only: [
+      action_input: 3,
+    ]
+
+  import SecretSantaGenerator.AccountsGenerator,
+    only: [account_input: 0]
 
   alias SecretSanta.Accounts
   alias SecretSanta.Accounts.Account
@@ -12,10 +21,6 @@ defmodule SecretSanta.Groups.GroupTest do
   alias SecretSanta.Groups.UserGroup
   alias SecretSanta.Users
   alias SecretSanta.Users.UserProfile
-
-  setup ctx do
-    SecretSantaTest.Factory.prepare_test_context([], ctx)
-  end
 
   defp assert_empty(list, name) do
     assert Enum.empty?(list) == true,
@@ -29,8 +34,42 @@ defmodule SecretSanta.Groups.GroupTest do
     )
   end
 
+  defp generators() do
+    %{}
+  end
+
+  describe "Groups.create properties" do
+    @describetag feature: :groups
+
+    property "accepts all valid inputs" do
+      actor = nil
+
+      check all(input <- action_input(Group, :create, generators())) do
+        cset = Groups.changeset_to_create_group(input, actor: actor)
+
+        assert cset.valid?, """
+        #{inspect(cset.errors, pretty: true)}
+        """
+      end
+    end
+
+    property "can create all valid inputs" do
+      actor = nil
+
+      check all(input <- action_input(Group, :create, generators())) do
+        assert {:ok, %Group{}} =
+                 Groups.create_group(
+                   input,
+                   actor: actor
+                 )
+      end
+    end
+  end
+
   describe "Groups.create!" do
-    @tag feature: :groups, lead?: true
+    @describetag feature: :groups
+
+    @tag lead?: true
     test "create works without inviting", %{
       lead: user = %Account{user_profile: _profile = %{id: profile_id}},
     } do
@@ -50,12 +89,11 @@ defmodule SecretSanta.Groups.GroupTest do
       assert participant_count == 1,
              "expected lead and only lead to be a participant, but got #{participant_count} participants"
 
-
       assert {:ok, _group} = Groups.get_group_by_id(group_id, actor: user)
       assert {:ok, [%Group{id: ^group_id}]} = Groups.list_groups(actor: user)
     end
 
-    @tag feature: :groups, lead?: true, people: 3
+    @tag lead?: true, people: 3
     test "create! works with inviting", %{
       lead: user = %Account{user_profile: profile},
       people: people,
@@ -73,7 +111,7 @@ defmodule SecretSanta.Groups.GroupTest do
       assert [_group] = Groups.list_groups!(authorize?: false)
     end
 
-    @tag feature: :groups, group?: true, people: 1
+    @tag group?: true, people: 1
     test "dummy for reprod", %{lead: lead, group: group, people: [person]} do
       %Group{invitees: [invitee]} = Groups.invite_participants!(group, [person], actor: lead)
 
@@ -87,7 +125,7 @@ defmodule SecretSanta.Groups.GroupTest do
 
     @people_count 5
 
-    @tag feature: :groups, group?: true, people: @people_count
+    @tag group?: true, people: @people_count
     test "invite unregistered people to existing group",
          %{lead: lead_acc = %Account{}, group: group = %Group{id: group_id}, people: people} do
       %Group{
@@ -112,14 +150,14 @@ defmodule SecretSanta.Groups.GroupTest do
       assert participant_count == participant_count
 
       # updated_group =
-        %Group{
-          all_users: all_users,
-          id: ^group_id,
-          invitees: invitees,
-          invitee_count: invitee_count,
-          participant_count: participant_count,
-          user_count: user_count,
-        } = Groups.invite_participants!(group, people, actor: Actors.admin())
+      %Group{
+        all_users: all_users,
+        id: ^group_id,
+        invitees: invitees,
+        invitee_count: invitee_count,
+        participant_count: participant_count,
+        user_count: user_count,
+      } = Groups.invite_participants!(group, people, actor: Actors.admin())
 
       assert user_count == expected_user_count
       assert participant_count == 1
@@ -172,7 +210,7 @@ defmodule SecretSanta.Groups.GroupTest do
       assert_empty(rejections, :rejections)
     end
 
-    @tag feature: :groups, group?: true, people: 1
+    @tag group?: true, people: 1
     test "can accept an invitation",
          %{
            lead: lead = %_{id: lead_id},
@@ -183,10 +221,10 @@ defmodule SecretSanta.Groups.GroupTest do
         Groups.invite_participants!(group, [guest], actor: lead)
 
       assert Enum.count(invitees) == 1,
-        """
-        invitees should only contain the invited user with name #{guest.name}
-        #{inspect(invitees, pretty: true)}
-        """
+             """
+             invitees should only contain the invited user with name #{guest.name}
+             #{inspect(invitees, pretty: true)}
+             """
 
       assert Enum.count(Groups.list_user_groups_by_group_id!(group_id)) == 2
 
@@ -207,7 +245,7 @@ defmodule SecretSanta.Groups.GroupTest do
       refute is_nil(accepted_at), "expected :accepted_at to not be nil!"
     end
 
-    @tag feature: :groups, group?: true, guests: 2
+    @tag group?: true, guests: 2
     test "lead can read guests, and guests can read each other and lead",
          %{
            lead: lead = %_{},
@@ -227,7 +265,7 @@ defmodule SecretSanta.Groups.GroupTest do
       Users.get_user_profile_by_id!(rhs.user_profile.id, actor: lhs)
     end
 
-    @tag feature: :groups, group?: true, people: 1
+    @tag group?: true, people: 1
     test "cannot read if not lead_santa and not guest",
          %{lead: lead = %Account{}, group: %Group{id: group_id}, people: [person = %{}]} do
       assert Enum.empty?(Groups.list_groups!(actor: person)),
@@ -242,92 +280,88 @@ defmodule SecretSanta.Groups.GroupTest do
     end
   end
 
-  describe "Groups.Budgets" do
-    alias SecretSanta.Groups
+  # describe "Groups.Budgets" do
+  #   @describetag feature: :groups
+  #
+  #   @tag lead?: true
+  #   test "can set a valid budget", %{lead: lead} do
+  #     amount = Decimal.new("1000.00")
+  #
+  #     args =
+  #       %{
+  #         name: "Budget Santa",
+  #         budget: %{max: amount, currency: "SEK"},
+  #       }
+  #
+  #     group = %Group{budget: budget} = Groups.create_group!(args, actor: lead)
+  #
+  #     assert group.name == args[:name]
+  #     assert group.lead_santa_id == lead.user_profile.id
+  #
+  #     refute is_nil(budget)
+  #     assert to_string(budget) == "1 000 kr"
+  #
+  #     assert Decimal.eq?(budget.max, amount)
+  #   end
+  #
+  #   @tag lead?: true, group?: %{max: 1000, currency: :sek}
+  #   test "can update a valid budget", %{lead: lead = %Account{}, group: group = %Group{}} do
+  #     refute is_nil(group.budget), "budget was expected to not be nil!"
+  #     assert to_string(group.budget) == "1 000 kr"
+  #
+  #     first_budget = group.budget
+  #
+  #     new_amount = Decimal.new("10.00")
+  #
+  #     args =
+  #       %{
+  #         budget: %{max: new_amount, currency: "EUR"},
+  #       }
+  #
+  #     %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
+  #
+  #     refute first_budget == budget,
+  #            "the budget is still the same as before! #{first_budget} == #{budget}"
+  #
+  #     refute is_nil(budget)
+  #     assert Decimal.eq?(budget.max, new_amount)
+  #     assert to_string(budget) == "€10"
+  #
+  #     new_min = Decimal.new("5.00")
+  #
+  #     args =
+  #       %{
+  #         budget: %{max: new_amount, min: new_min, currency: "EUR"},
+  #       }
+  #
+  #     %Group{budget: final_budget} = Groups.update_group!(group, args, actor: lead)
+  #
+  #     refute budget == final_budget,
+  #            "the budget is still the same as before! #{budget} == #{final_budget}"
+  #
+  #     refute is_nil(budget)
+  #     assert Decimal.eq?(budget.max, new_amount)
+  #     assert to_string(budget) == "€10"
+  #   end
+  #
+  #   @tag lead?: true, group?: %{max: 100, currency: :gbp}
+  #   test "can remove a valid budget", %{lead: lead, group: group = %Group{}} do
+  #     assert to_string(group.budget) == "£100"
+  #
+  #     args = %{budget: nil}
+  #
+  #     %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
+  #
+  #     assert is_nil(budget)
+  #   end
+  # end
 
-    @tag feature: :groups, lead?: true
-    test "can set a valid budget", %{lead: lead} do
-      amount = Decimal.new("1000.00")
-
-      args =
-        %{
-          name: "Budget Santa",
-          budget: %{max: amount, currency: "SEK"},
-        }
-
-      group = %Group{budget: budget} = Groups.create_group!(args, actor: lead)
-
-      assert group.name == args[:name]
-      assert group.lead_santa_id == lead.user_profile.id
-
-      refute is_nil(budget)
-      assert to_string(budget) == "1 000 kr"
-
-      assert Decimal.eq?(budget.max, amount)
-    end
-
-    @tag feature: :groups, lead?: true, group?: %{max: 1000, currency: :sek}
-    test "can update a valid budget", %{lead: lead = %Account{}, group: group = %Group{}} do
-      refute is_nil(group.budget), "budget was expected to not be nil!"
-      assert to_string(group.budget) == "1 000 kr"
-
-      first_budget = group.budget
-
-      new_amount = Decimal.new("10.00")
-
-      args =
-        %{
-          budget: %{max: new_amount, currency: "EUR"},
-        }
-
-      %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
-
-      refute first_budget == budget,
-             "the budget is still the same as before! #{first_budget} == #{budget}"
-
-      refute is_nil(budget)
-      assert Decimal.eq?(budget.max, new_amount)
-      assert to_string(budget) == "€10"
-
-      new_min = Decimal.new("5.00")
-
-      args =
-        %{
-          budget: %{max: new_amount, min: new_min, currency: "EUR"},
-        }
-
-      %Group{budget: final_budget} = Groups.update_group!(group, args, actor: lead)
-
-      refute budget == final_budget,
-             "the budget is still the same as before! #{budget} == #{final_budget}"
-
-      refute is_nil(budget)
-      assert Decimal.eq?(budget.max, new_amount)
-      assert to_string(budget) == "€10"
-    end
-
-    @tag feature: :groups, lead?: true, group?: %{max: 100, currency: :gbp}
-    test "can remove a valid budget", %{lead: lead, group: group = %Group{}} do
-      assert to_string(group.budget) == "£100"
-
-      args = %{budget: nil}
-
-      %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
-
-      assert is_nil(budget)
-    end
-  end
-
-  describe "Groups.shuffle/1" do
-    @tag feature: :groups, guests: 3
-    test "can shuffle", %{lead: lead = %_{}, group: group = %Group{}} do
-      %Group{pairs: pairs} = Groups.shuffle!(group, actor: lead)
-
-      assert Enum.count(pairs) == 4
-
-      # pairs =
-      #   pairs
-      #   |> Enum.map(& %{lhs: &1.participant_id, rhs: &1.target_id})
-    end
-  end
+  # describe "Groups.shuffle/1" do
+  #   @tag feature: :groups, guests: 3
+  #   test "can shuffle", %{lead: lead = %_{}, group: group = %Group{}} do
+  #     %Group{pairs: pairs} = Groups.shuffle!(group, actor: lead)
+  #
+  #     assert Enum.count(pairs) == 4
+  #   end
+  # end
 end

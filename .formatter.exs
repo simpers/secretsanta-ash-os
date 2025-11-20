@@ -4,6 +4,7 @@ locals_without_parens = [
   get_by: 1,
   get_by: 2,
   get_by_id: 1,
+  get_random: 0,
   list_actions: 0,
   list_actions: 1,
   list_by_ids: 0,
@@ -27,7 +28,6 @@ locals_without_parens = [
     :ecto,
     :ecto_sql,
     :phoenix,
-    :smokestack,
     :spark,
   ],
   subdirectories: [

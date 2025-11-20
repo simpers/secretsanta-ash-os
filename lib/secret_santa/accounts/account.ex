@@ -1,26 +1,17 @@
 defmodule SecretSanta.Accounts.Account do
   @moduledoc """
-  The account resource.
+  An `Ash.Resource` that represents a user account
   """
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
     domain: SecretSanta.Accounts,
     authorizers: [Ash.Policy.Authorizer],
-    data_layer: AshPostgres.DataLayer,
     extensions: [
       AshAuthentication,
     ],
     notifiers: [
       Ash.Notifier.PubSub,
     ]
-
-  use Repeated.GetBy
-  use Repeated.GetById
-  use Repeated.NanoId
-  use Repeated.ListActions
-  use Repeated.ListByIds
-  use Repeated.SoftDelete
-  use Repeated.Timestamps
 
   require Logger
   require Ecto.Query
@@ -37,12 +28,22 @@ defmodule SecretSanta.Accounts.Account do
 
   @default_load [:user_profile]
 
+  resource do
+    description """
+    The account resource is responsible for authenticating a user of the
+    system.
+    """
+
+    plural_name :accounts
+  end
+
   authentication do
     strategies do
       # https://hexdocs.pm/ash_authentication/dsl-ashauthentication-strategy-magiclink.html#authentication-strategies-magic_link
       magic_link do
         identity_field :email
         registration_enabled? true
+        require_interaction? true
         # request_action_name :request_magic_link
 
         sender SendMagicLink
@@ -51,8 +52,9 @@ defmodule SecretSanta.Accounts.Account do
 
     tokens do
       enabled? true
-      token_resource Token
+      require_token_presence_for_authentication? true
       signing_secret Secrets
+      token_resource Token
     end
   end
 
@@ -72,12 +74,6 @@ defmodule SecretSanta.Accounts.Account do
         allow_nil? true
       end
 
-      # prepare AshAuthentication.Strategy.MagicLink.RequestPreparation
-
-      # change set_context(%{
-      #   strategy_name: :magic_link,
-      #   private: %{ash_authentication?: true}
-      # })
       change manage_relationship(:user_profile, type: :create)
     end
 
@@ -135,30 +131,33 @@ defmodule SecretSanta.Accounts.Account do
       allow_nil? false
       public? true
       sensitive? true
+
+      description """
+      The user's email
+      """
     end
+  end
+
+  identities do
+    identity :email, [:email]
   end
 
   relationships do
     has_one :user_profile, UserProfile do
       allow_nil? true
+      public? true
+
+      description """
+      The profile of the user associated with the account, which is a
+      [`UserProfile`](`SecretSanta.Users.UserProfile`) struct.
+      """
     end
   end
 
   policies do
-    # AshAuthentication itself
-    bypass AshAuthentication.Checks.AshAuthenticationInteraction do
-      authorize_if always()
-    end
-
-    # Admin will bypass anything
-    bypass actor_attribute_equals(:admin, true) do
-      authorize_if always()
-    end
-
-    # Admin will bypass anything
-    bypass actor_attribute_equals(:system, true) do
-      authorize_if always()
-    end
+    aa_bypass()
+    admin_bypass()
+    system_bypass()
 
     policy action(:create_by_invitation) do
       authorize_if actor_present()
@@ -179,10 +178,5 @@ defmodule SecretSanta.Accounts.Account do
     repo SecretSanta.Repo
 
     table @repo_table_name
-    base_filter_sql "deleted_at IS NULL"
-  end
-
-  identities do
-    identity :email, [:email]
   end
 end

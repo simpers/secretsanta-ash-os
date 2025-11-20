@@ -7,7 +7,7 @@ defmodule SecretSantaWeb.FallbackController do
 
   use SecretSantaWeb, :controller
 
-  def call(conn, {:error, %Ecto.Changeset{} = changeset}) do
+  def call(conn, {:error, changeset = %Ecto.Changeset{}}) do
     conn
     |> put_status(:unprocessable_entity)
     |> put_view(SecretSantaWeb.ChangesetView)

@@ -1,24 +1,12 @@
 defmodule SecretSanta.Users.UserProfile do
-  @moduledoc """
-  Our representation of a user's profile in the system/UI.
-  """
+  @moduledoc false
 
-  use Ash.Resource,
+  use SecretSanta.Resource,
     domain: SecretSanta.Users,
     authorizers: [Ash.Policy.Authorizer],
-    data_layer: AshPostgres.DataLayer,
-    extensions: [],
     notifiers: [
       Ash.Notifier.PubSub,
     ]
-
-  use Repeated.GetBy
-  use Repeated.GetById
-  use Repeated.NanoId
-  use Repeated.ListActions
-  use Repeated.ListByIds
-  use Repeated.SoftDelete
-  use Repeated.Timestamps
 
   alias SecretSanta.Accounts.Account
   alias SecretSanta.Groups.Group
@@ -30,6 +18,14 @@ defmodule SecretSanta.Users.UserProfile do
     on_match: :error,
     on_missing: :error,
   ]
+
+  resource do
+    description """
+    The user profile resource is representing a user's profile in the
+    """
+
+    plural_name :user_profiles
+  end
 
   actions do
     get_by_id prepare: [load: [:account]]
@@ -112,24 +108,11 @@ defmodule SecretSanta.Users.UserProfile do
   end
 
   policies do
-    # # AshAuthentication itself
-    bypass AshAuthentication.Checks.AshAuthenticationInteraction do
-      authorize_if always()
-    end
+    aa_bypass()
+    admin_bypass()
+    system_bypass()
 
-    # Admin will bypass anything
-    bypass actor_attribute_equals(:admin, true) do
-      authorize_if always()
-    end
-
-    # System will bypass anything
-    bypass actor_attribute_equals(:system, true) do
-      authorize_if always()
-    end
-
-    policy action_type(:create) do
-      authorize_if always()
-    end
+    always_create()
 
     policy action_type(:read) do
       authorize_if relates_to_actor_via([:groups, :lead_santa, :account])

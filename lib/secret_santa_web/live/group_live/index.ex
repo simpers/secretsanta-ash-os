@@ -1,5 +1,9 @@
 defmodule SecretSantaWeb.GroupLive.Index do
-  use SecretSantaWeb, :live_view
+  @moduledoc """
+  The `Phoenix.LiveView` listing all the groups a user belongs to in some way
+  """
+
+  use SecretSantaWeb, live_view: :user_required
 
   require Logger
 

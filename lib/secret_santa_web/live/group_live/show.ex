@@ -1,7 +1,13 @@
 defmodule SecretSantaWeb.GroupLive.Show do
-  use SecretSantaWeb, :live_view
+  @moduledoc """
+  The detail view of a group
+  """
+
+  use SecretSantaWeb, live_view: :user_required
 
   require Logger
+
+  import SecretSantaWeb.ButtonComponents
 
   alias SecretSanta.Groups
   alias SecretSanta.Groups.Budget

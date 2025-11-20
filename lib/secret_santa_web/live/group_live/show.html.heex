@@ -8,10 +8,10 @@
   </:actions>
 </.header>
 <.list>
-  <:item title="Namn">{@group.name}</:item>
-  <:item title="Beskrivning">{@group.desc}</:item>
-  <:item title="Budget">{format_budget(@group.budget)}</:item>
-  <:item title="Deltagare">
+  <:item title={gettext("Namn")}>{@group.name}</:item>
+  <:item title={gettext("Beskrivning")}>{@group.desc}</:item>
+  <:item title={gettext("Budget")}>{format_budget(@group.budget)}</:item>
+  <:item title={gettext("Deltagare")}>
     <.list :for={participant <- sorted_by(@group.participants, :name)}>
       <:item title={participant.name}>{participant.name}</:item>
     </.list>

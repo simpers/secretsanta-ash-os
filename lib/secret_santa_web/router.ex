@@ -1,4 +1,6 @@
 defmodule SecretSantaWeb.Router do
+  @moduledoc false
+
   use SecretSantaWeb, :router
   use AshAuthentication.Phoenix.Router
 
@@ -20,19 +22,40 @@ defmodule SecretSantaWeb.Router do
   scope "/", SecretSantaWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    scope "/admin" do
+      import Phoenix.LiveDashboard.Router
 
-    scope "/a" do
-      # sign_in_route(register_path: "/register", reset_path: "/reset")
-      sign_in_route(on_mount: [{SecretSantaWeb.LiveUserAuth, :live_no_user}])
-      sign_out_route AuthController
-      auth_routes_for SecretSanta.Accounts.Account, to: AuthController
-      reset_route []
+      live_dashboard "/runtime",
+        home_app: {"SecretSanta Runtime", :secret_santa},
+        metrics: SecretSantaWeb.Telemetry
     end
 
+    auth_routes AuthController, SecretSanta.Accounts.Account, path: "/auth"
+    sign_out_route AuthController
+
+    # Remove these if you'd like to use your own authentication views
+    sign_in_route register_path: "/register",
+                  reset_path: "/session/reset",
+                  auth_routes_prefix: "/auth",
+                  on_mount: [{SecretSantaWeb.LiveUserAuth, :live_no_user}],
+                  overrides: [
+                    SecretSantaWeb.AuthOverrides,
+                    AshAuthentication.Phoenix.Overrides.Default,
+                  ]
+
+    # Remove this if you do not want to use the reset password feature
+    reset_route auth_routes_prefix: "/auth",
+                overrides: [
+                  SecretSantaWeb.AuthOverrides,
+                  AshAuthentication.Phoenix.Overrides.Default,
+                ]
+
     scope "/" do
-      ash_authentication_live_session :authentication_required,
-        on_mount: {SecretSantaWeb.LiveUserAuth, :live_user_required} do
+      ash_authentication_live_session :aa_session do
+        scope "/dev" do
+          live "/theme-inspector", DevLive.ThemeInspector
+        end
+
         # Group View
         scope "/groups" do
           # Index
@@ -44,14 +67,12 @@ defmodule SecretSantaWeb.Router do
           live "/:id", GroupLive.Show, :show
           live "/:id/show/edit", GroupLive.Show, :edit
         end
+
+        # Home
+        live "/", HomeLive
       end
     end
   end
-
-  # Other scopes may use custom stacks.
-  # scope "/api", SecretSantaWeb do
-  #   pipe_through :api
-  # end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:secret_santa, :dev_routes) do
@@ -60,12 +81,10 @@ defmodule SecretSantaWeb.Router do
     # If your application does not have an admins-only section yet,
     # you can use Plug.BasicAuth to set up some basic authentication
     # as long as you are also using SSL (which you should anyway).
-    import Phoenix.LiveDashboard.Router
 
     scope "/dev" do
       pipe_through :browser
 
-      live_dashboard "/dashboard", metrics: SecretSantaWeb.Telemetry
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
   end

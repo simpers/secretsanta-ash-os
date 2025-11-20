@@ -1,15 +1,7 @@
 defmodule SecretSanta.Groups.UserGroup do
-  @moduledoc false
-
-  use Ash.Resource,
+  use SecretSanta.Resource,
     domain: SecretSanta.Groups,
     data_layer: AshPostgres.DataLayer
-
-  use Repeated.GetBy
-  use Repeated.NanoId
-  use Repeated.ListActions
-  use Repeated.SoftDelete
-  use Repeated.Timestamps
 
   alias SecretSanta.Groups.Group
   alias SecretSanta.Users.UserProfile
