@@ -85,7 +85,7 @@ defmodule SecretSanta.MixProject do
     [
       # Tmp
       {:fixer,
-       git: "git@github.com:simpers/fixer", commit: "359b22a11f88", only: :dev, optional: true},
+       git: "git@github.com:simpers/fixer", ref: "1619bbd75d15", only: :dev, optional: true},
 
       # Ash
       {:ash, "~> 3.23"},
