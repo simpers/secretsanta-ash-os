@@ -1,6 +1,9 @@
 defmodule SecretSanta.MixProject do
   use Mix.Project
 
+  @ash_deps ~w(ash ash_authentication ash_authentication_phoenix ash_phoenix ash_postgres)a
+  @ash_fork_owner "simpers"
+
   def project do
     [
       app: :secret_santa,
@@ -9,7 +12,7 @@ defmodule SecretSanta.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
-      deps: deps(),
+      deps: resolve_ash_deps(deps()),
       docs: docs(),
       releases: releases(),
     ]
@@ -203,6 +206,37 @@ defmodule SecretSanta.MixProject do
       "assets.build": ["tailwind default", "esbuild default"],
       "assets.deploy": ["tailwind default --minify", "esbuild default --minify", "phx.digest"],
     ]
+  end
+
+  # Lets the Ash dependencies come from somewhere other than Hex, without
+  # touching `deps/0`, which has to stay a literal list for Igniter to edit it.
+  #
+  #     ASH_AUTHENTICATION_BRANCH=feat/webauthn-no-identity mix deps.get
+  #     ASH_AUTHENTICATION_PATH=../ash-framework/aa mix deps.get
+  #
+  # The variables are named after the app. A `_BRANCH` is looked up on the fork
+  # of `@ash_fork_owner`, and a `_PATH` wins over a `_BRANCH`. Other Ash
+  # packages require these from Hex, hence the `override: true`.
+  defp resolve_ash_deps(deps) do
+    Enum.map(deps, fn dep ->
+      if elem(dep, 0) in @ash_deps, do: resolve_ash_dep(dep), else: dep
+    end)
+  end
+
+  defp resolve_ash_dep(dep) do
+    app = elem(dep, 0)
+    prefix = app |> Atom.to_string() |> String.upcase()
+
+    case {System.get_env("#{prefix}_PATH"), System.get_env("#{prefix}_BRANCH")} do
+      {nil, nil} ->
+        dep
+
+      {nil, branch} ->
+        {app, github: "#{@ash_fork_owner}/#{app}", branch: branch, override: true}
+
+      {path, _branch} ->
+        {app, path: path, override: true}
+    end
   end
 
   defp resolve_git_sha_env() do
