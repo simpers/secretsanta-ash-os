@@ -115,6 +115,7 @@ defmodule SecretSanta.Users.UserProfile do
     always_create()
 
     policy action_type(:read) do
+      authorize_if relates_to_actor_via(:account)
       authorize_if relates_to_actor_via([:groups, :lead_santa, :account])
       authorize_if relates_to_actor_via([:groups, :participants, :account])
       authorize_if relates_to_actor_via([:groups, :rejections, :account])

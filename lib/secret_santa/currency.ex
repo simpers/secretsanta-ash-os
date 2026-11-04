@@ -8,6 +8,43 @@ defmodule SecretSanta.Currency do
 
   use Ash.Type
 
+  @currency_map %{
+    eur: [
+      delimiter: ",",
+      format: "%u%n",
+      negative_format: "%u%n",
+      precision: 0,
+      separator: ".",
+      unit: "€",
+    ],
+    gbp: [
+      delimiter: ",",
+      format: "%u%n",
+      negative_format: "%u%n",
+      precision: 0,
+      separator: ".",
+      unit: "£",
+    ],
+    sek: [
+      delimiter: " ",
+      format: "%n %u",
+      negative_format: "%n %u",
+      precision: 0,
+      separator: ",",
+      unit: "kr",
+    ],
+    usd: [
+      delimiter: ",",
+      format: "%u%n",
+      negative_format: "%u%n",
+      precision: 0,
+      separator: ".",
+      unit: "$",
+    ],
+  }
+
+  @currency_set @currency_map |> Map.keys() |> MapSet.new()
+
   @impl Ash.Type
   def describe(_constraints) do
     nil
@@ -49,6 +86,14 @@ defmodule SecretSanta.Currency do
     common_caster(value)
   end
 
+  @impl Ash.Type
+  def generator(_constraints) do
+    StreamData.repeatedly(fn ->
+      @currency_set
+      |> Enum.random()
+    end)
+  end
+
   # ! private functions
 
   defp common_caster(value) do
@@ -72,43 +117,6 @@ defmodule SecretSanta.Currency do
   defp validate(value) do
     value in currencies()
   end
-
-  @currency_map %{
-    eur: [
-      delimiter: ",",
-      format: "%u%n",
-      negative_format: "%u%n",
-      precision: 0,
-      separator: ".",
-      unit: "€",
-    ],
-    gbp: [
-      delimiter: ",",
-      format: "%u%n",
-      negative_format: "%u%n",
-      precision: 0,
-      separator: ".",
-      unit: "£",
-    ],
-    sek: [
-      delimiter: " ",
-      format: "%n %u",
-      negative_format: "%n %u",
-      precision: 0,
-      separator: ",",
-      unit: "kr",
-    ],
-    usd: [
-      delimiter: ",",
-      format: "%u%n",
-      negative_format: "%u%n",
-      precision: 0,
-      separator: ".",
-      unit: "$",
-    ],
-  }
-
-  @currency_set @currency_map |> Map.keys() |> MapSet.new()
 
   @doc "List of all supported currencies."
   def currencies() do

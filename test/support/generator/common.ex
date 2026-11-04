@@ -40,6 +40,15 @@ defmodule SecretSantaGenerator.Common do
   end
 
   @doc """
+  Generates an email that is unique across the test session
+  """
+  def email() do
+    repeating(fn ->
+      "account_#{System.unique_integer([:positive])}@secret-santa.test"
+    end)
+  end
+
+  @doc """
   Extracts the common basics from `opts`, applying `default_action` as
   the action if one is not passed
   """

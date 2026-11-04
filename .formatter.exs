@@ -18,6 +18,15 @@ locals_without_parens = [
   timestamp: 2,
 ]
 
+# `:fixer` only exists in `:dev`, and `mix format` raises on a plugin it cannot
+# load
+fixer_plugins =
+  if Mix.env() == :dev and File.dir?(Path.join(__DIR__, "deps/fixer")) do
+    [Fixer.FormatterPlugin]
+  else
+    []
+  end
+
 [
   import_deps: [
     :ash,
@@ -33,11 +42,13 @@ locals_without_parens = [
   subdirectories: [
     "priv/*/migrations",
   ],
-  plugins: [
-    Phoenix.LiveView.HTMLFormatter,
-    Spark.Formatter,
-    FreedomFormatter,
-  ],
+  plugins:
+    fixer_plugins ++
+      [
+        Phoenix.LiveView.HTMLFormatter,
+        Spark.Formatter,
+        FreedomFormatter,
+      ],
   inputs: [
     "*.{heex,ex,exs}",
     "{config,lib,test}/**/*.{heex,ex,exs}",

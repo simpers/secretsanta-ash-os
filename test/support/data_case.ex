@@ -16,6 +16,8 @@ defmodule SecretSanta.DataCase do
 
   use ExUnit.CaseTemplate
 
+  import SecretSantaTest.CaseHelpers
+
   using do
     quote do
       alias SecretSanta.Repo
@@ -28,16 +30,7 @@ defmodule SecretSanta.DataCase do
   end
 
   setup tags do
-    SecretSanta.DataCase.setup_sandbox(tags)
-    :ok
-  end
-
-  @doc """
-  Sets up the sandbox based on the test tags.
-  """
-  def setup_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(SecretSanta.Repo, shared: not tags[:async])
-    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+    setup_data_case(tags)
   end
 
   @doc """

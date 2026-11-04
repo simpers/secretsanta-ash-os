@@ -5,8 +5,10 @@ defmodule SecretSantaGenerator.UsersGenerator do
 
   import SecretSantaGenerator.Common
 
-  import SecretSantaGenerator.AccountsGenerator,
-    only: [account_input: 0]
+  import SecretSantaGenerator.Inputs,
+    only: [
+      account_input: 0,
+    ]
 
   alias SecretSanta.Users.UserProfile
 
@@ -17,7 +19,7 @@ defmodule SecretSantaGenerator.UsersGenerator do
   def user_profile(opts \\ []) do
     defaults = [
       account: account_input(),
-      name: Faker.Person.first_name(),
+      name: repeating(&Faker.Person.first_name/0),
     ]
 
     opts =

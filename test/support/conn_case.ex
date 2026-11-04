@@ -17,6 +17,8 @@ defmodule SecretSantaWeb.ConnCase do
 
   use ExUnit.CaseTemplate
 
+  import SecretSantaTest.CaseHelpers
+
   using do
     quote do
       # The default endpoint for testing
@@ -32,7 +34,6 @@ defmodule SecretSantaWeb.ConnCase do
   end
 
   setup tags do
-    SecretSanta.DataCase.setup_sandbox(tags)
-    {:ok, conn: Phoenix.ConnTest.build_conn()}
+    setup_conn_case(tags)
   end
 end

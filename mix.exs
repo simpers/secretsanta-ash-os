@@ -80,12 +80,16 @@ defmodule SecretSanta.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps() do
     [
+      # Tmp
+      {:fixer,
+       git: "git@github.com:simpers/fixer", commit: "359b22a11f88", only: :dev, optional: true},
+
       # Ash
-      {:ash, "~> 3.4"},
-      {:ash_authentication, "~> 4.0"},
-      {:ash_authentication_phoenix, "~> 2.0"},
-      {:ash_phoenix, "~> 2.0"},
-      {:ash_postgres, "~> 2.4"},
+      {:ash, "~> 3.23"},
+      {:ash_authentication, "~> 5.0.0-rc.1"},
+      {:ash_authentication_phoenix, "~> 3.0.0-rc.0"},
+      {:ash_phoenix, "~> 2.3"},
+      {:ash_postgres, "~> 2.8"},
 
       # cache
       {:nebulex, "~> 2.6"},
@@ -102,6 +106,7 @@ defmodule SecretSanta.MixProject do
       {:nanoid, "~> 2.1"},
       {:number, "~> 1.0"},
       {:picosat_elixir, "~> 0.2.3"},
+      {:stream_data, "~> 1.2"},
 
       # database stuff
       {:ecto_sql, "~> 3.10"},
@@ -150,17 +155,25 @@ defmodule SecretSanta.MixProject do
       # {:opentelemetry_dataloader, "~> 0.1"},
       # {:opentelemetry_nebulex, "~> 0.1"},
 
+      {:eqrcode, "~> 0.2"},
+
+      # Spark & Splode
+      {:spark, "~> 2.6", override: true},
+      {:splode, "~> 0.3", override: true},
+
       # tools
       {:credo, "~> 1.7", only: :dev},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
-      {:faker, ">= 0.0.0", only: [:test]},
+      # {:faker, ">= 0.0.0", only: [:test]},
+      {:faker, git: "git@github.com:simpers/faker", branch: "dev", only: [:test]},
       {:floki, ">= 0.36.2", only: :test},
       {:freedom_formatter, "~> 2.1", only: [:dev, :test]},
+      # {:freedom_formatter, path: "../freedom_formatter", only: [:dev, :test]},
       {:hammox, "~> 0.7.0", only: :test},
       {:heroicons,
        github: "tailwindlabs/heroicons",
-       tag: "v2.1.5",
+       tag: "v2.2.0",
        sparse: "optimized",
        app: false,
        compile: false,

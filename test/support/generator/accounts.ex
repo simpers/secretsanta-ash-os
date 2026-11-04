@@ -3,9 +3,12 @@ defmodule SecretSantaGenerator.AccountsGenerator do
   Generators related to the `SecretSanta.Accounts` domain
   """
 
-  import Ash.Generator, only: [mixed_map: 2]
-
   import SecretSantaGenerator.Common
+
+  import SecretSantaGenerator.Inputs,
+    only: [
+      user_profile_input: 0,
+    ]
 
   alias SecretSanta.Accounts.Account
 
@@ -24,15 +27,6 @@ defmodule SecretSantaGenerator.AccountsGenerator do
   end
 
   @doc """
-  Generates an input map for creating an `Account`
-  """
-  def account_input(overrides \\ %{}, optional_keys \\ []) do
-    %{email: email()}
-    |> Map.merge(overrides)
-    |> mixed_map(optional_keys)
-  end
-
-  @doc """
   Creates an account through the magic link registration
   """
   def account_with_magic_link(opts \\ []) do
@@ -40,11 +34,13 @@ defmodule SecretSantaGenerator.AccountsGenerator do
   end
 
   @doc """
-  Generates an email that is unique across the test session
+  Generates an account with a profile that is ready to be an actor
   """
-  def email() do
-    repeating(fn ->
-      "account_#{System.unique_integer([:positive])}@secret-santa.test"
-    end)
+  def actor() do
+    defaults = [
+      user_profile: user_profile_input(),
+    ]
+
+    account(:create_by_sign_up, defaults: defaults)
   end
 end

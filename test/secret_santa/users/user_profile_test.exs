@@ -10,7 +10,7 @@ defmodule SecretSanta.Users.UserProfileTest do
       action_input: 3,
     ]
 
-  import SecretSantaGenerator.AccountsGenerator, only: [account_input: 0]
+  import SecretSantaGenerator.Inputs, only: [account_input: 0]
 
   alias SecretSanta.Actors
   alias SecretSanta.Users

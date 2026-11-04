@@ -8,10 +8,13 @@ defmodule SecretSanta.Groups.GroupTest do
   import Ash.Generator,
     only: [
       action_input: 3,
+      generate: 1,
     ]
 
   import SecretSantaGenerator.AccountsGenerator,
-    only: [account_input: 0]
+    only: [
+      actor: 0,
+    ]
 
   alias SecretSanta.Accounts
   alias SecretSanta.Accounts.Account
@@ -21,6 +24,11 @@ defmodule SecretSanta.Groups.GroupTest do
   alias SecretSanta.Groups.UserGroup
   alias SecretSanta.Users
   alias SecretSanta.Users.UserProfile
+
+  defp actor!() do
+    actor()
+    |> generate()
+  end
 
   defp assert_empty(list, name) do
     assert Enum.empty?(list) == true,
@@ -42,7 +50,7 @@ defmodule SecretSanta.Groups.GroupTest do
     @describetag feature: :groups
 
     property "accepts all valid inputs" do
-      actor = nil
+      actor = actor!()
 
       check all(input <- action_input(Group, :create, generators())) do
         cset = Groups.changeset_to_create_group(input, actor: actor)
@@ -54,7 +62,7 @@ defmodule SecretSanta.Groups.GroupTest do
     end
 
     property "can create all valid inputs" do
-      actor = nil
+      actor = actor!()
 
       check all(input <- action_input(Group, :create, generators())) do
         assert {:ok, %Group{}} =
@@ -245,6 +253,32 @@ defmodule SecretSanta.Groups.GroupTest do
       refute is_nil(accepted_at), "expected :accepted_at to not be nil!"
     end
 
+    @tag group?: true, people: 2
+    test "each invitation's status decides who is an invitee, participant or rejection",
+         %{lead: lead = %Account{}, group: group = %Group{id: group_id}, people: people} do
+      %Group{invitees: [%UserProfile{id: accepted_id}, %UserProfile{id: rejected_id}]} =
+        Groups.invite_participants!(group, people, actor: lead)
+
+      Groups.get_user_group_by_ids!(group_id, accepted_id)
+      |> Groups.accept_invitation!()
+
+      Groups.get_user_group_by_ids!(group_id, rejected_id)
+      |> Groups.reject_invitation!()
+
+      assert %Group{
+               invitees: [],
+               invitee_count: 0,
+               participants: participants,
+               participant_count: 2,
+               rejections: [%UserProfile{id: ^rejected_id}],
+               rejection_count: 1,
+               user_count: 3,
+             } = Groups.get_group_by_id!(group_id, actor: lead)
+
+      assert Enum.sort(Enum.map(participants, & &1.id)) ==
+               Enum.sort([lead.user_profile.id, accepted_id])
+    end
+
     @tag group?: true, guests: 2
     test "lead can read guests, and guests can read each other and lead",
          %{
@@ -257,26 +291,32 @@ defmodule SecretSanta.Groups.GroupTest do
         rhs = %Account{},
       ] = guests
 
-      guests
-      |> Enum.map(& &1.id)
-      |> Users.list_user_profiles_by_ids!(actor: lead)
+      profile_ids = Enum.map(guests, & &1.user_profile.id)
+
+      assert Enum.count(Users.list_user_profiles_by_ids!(profile_ids, actor: lead)) == 2
 
       Users.get_user_profile_by_id!(lhs.user_profile.id, actor: rhs)
       Users.get_user_profile_by_id!(rhs.user_profile.id, actor: lhs)
+      Users.get_user_profile_by_id!(lead.user_profile.id, actor: lhs)
     end
 
     @tag group?: true, people: 1
     test "cannot read if not lead_santa and not guest",
-         %{lead: lead = %Account{}, group: %Group{id: group_id}, people: [person = %{}]} do
-      assert Enum.empty?(Groups.list_groups!(actor: person)),
-             "expected person's list_groups! result to be empty!"
+         %{
+           lead: lead = %Account{},
+           group: %Group{id: group_id},
+           people: [person = %UserProfile{}],
+         } do
+      outsider = Accounts.get_by_id!(person.account_id, actor: Actors.admin())
+
+      assert Enum.empty?(Groups.list_groups!(actor: outsider)),
+             "expected outsider's list_groups! result to be empty!"
 
       assert Enum.count(Groups.list_groups!(actor: lead)) == 1,
              "expected lead's list_groups! result to have exactly one element!"
 
-      assert_raise Ash.Error.Query.NotFound, fn ->
-        Groups.get_group_by_id!(group_id, actor: person)
-      end
+      assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
+               Groups.get_group_by_id(group_id, actor: outsider)
     end
   end
 

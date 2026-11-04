@@ -28,6 +28,12 @@ defmodule SecretSanta.Accounts.Account do
 
   @default_load [:user_profile]
 
+  @manage_user_profile_opts [
+    on_lookup: :relate,
+    on_no_match: {:create, :create_by_sign_up},
+    on_match: :error,
+  ]
+
   resource do
     description """
     The account resource is responsible for authenticating a user of the
@@ -35,27 +41,6 @@ defmodule SecretSanta.Accounts.Account do
     """
 
     plural_name :accounts
-  end
-
-  authentication do
-    strategies do
-      # https://hexdocs.pm/ash_authentication/dsl-ashauthentication-strategy-magiclink.html#authentication-strategies-magic_link
-      magic_link do
-        identity_field :email
-        registration_enabled? true
-        require_interaction? true
-        # request_action_name :request_magic_link
-
-        sender SendMagicLink
-      end
-    end
-
-    tokens do
-      enabled? true
-      require_token_presence_for_authentication? true
-      signing_secret Secrets
-      token_resource Token
-    end
   end
 
   actions do
@@ -74,7 +59,7 @@ defmodule SecretSanta.Accounts.Account do
         allow_nil? true
       end
 
-      change manage_relationship(:user_profile, type: :create)
+      change manage_relationship(:user_profile, @manage_user_profile_opts)
     end
 
     create :create_by_invitation do
@@ -86,15 +71,13 @@ defmodule SecretSanta.Accounts.Account do
       primary? true
     end
 
-    read :request_magic_link do
+    action :request_magic_link do
       argument :email, :ci_string do
         allow_nil? false
       end
 
       prepare AshAuthentication.Strategy.MagicLink.RequestPreparation
       prepare build(load: @default_load)
-
-      filter expr(email == ^arg(:email))
     end
 
     update :update do
@@ -118,6 +101,27 @@ defmodule SecretSanta.Accounts.Account do
 
         :ok
       end
+    end
+  end
+
+  authentication do
+    strategies do
+      # https://hexdocs.pm/ash_authentication/dsl-ashauthentication-strategy-magiclink.html#authentication-strategies-magic_link
+      magic_link do
+        identity_field :email
+        registration_enabled? true
+        require_interaction? true
+        # request_action_name :request_magic_link
+
+        sender SendMagicLink
+      end
+    end
+
+    tokens do
+      enabled? true
+      require_token_presence_for_authentication? true
+      signing_secret Secrets
+      token_resource Token
     end
   end
 

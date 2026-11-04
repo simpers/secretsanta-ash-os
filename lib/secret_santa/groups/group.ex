@@ -203,6 +203,30 @@ defmodule SecretSanta.Groups.Group do
       destination_attribute :group_id
     end
 
+    has_many :invitee_assocs, UserGroup do
+      description "Invitations that have been neither accepted nor rejected."
+
+      destination_attribute :group_id
+
+      filter expr(is_nil(accepted_at) and is_nil(rejected_at))
+    end
+
+    has_many :participant_assocs, UserGroup do
+      description "Invitations that have been accepted."
+
+      destination_attribute :group_id
+
+      filter expr(not is_nil(accepted_at))
+    end
+
+    has_many :rejection_assocs, UserGroup do
+      description "Invitations that have been rejected."
+
+      destination_attribute :group_id
+
+      filter expr(not is_nil(rejected_at))
+    end
+
     many_to_many :all_users, UserProfile do
       public? true
       join_relationship :all_user_assocs
@@ -213,34 +237,26 @@ defmodule SecretSanta.Groups.Group do
 
     many_to_many :invitees, UserProfile do
       public? true
-      join_relationship :all_user_assocs
+      join_relationship :invitee_assocs
 
       source_attribute_on_join_resource :group_id
       destination_attribute_on_join_resource :user_id
-
-      filter expr(
-               is_nil(parent(all_user_assocs.accepted_at)) and
-                 is_nil(parent(all_user_assocs.rejected_at))
-             )
     end
 
     many_to_many :participants, UserProfile do
       public? true
-      join_relationship :all_user_assocs
+      join_relationship :participant_assocs
 
       source_attribute_on_join_resource :group_id
       destination_attribute_on_join_resource :user_id
-
-      filter expr(not is_nil(parent(all_user_assocs.accepted_at)))
     end
 
     many_to_many :rejections, UserProfile do
       public? true
-      join_relationship :all_user_assocs
+      join_relationship :rejection_assocs
 
       source_attribute_on_join_resource :group_id
       destination_attribute_on_join_resource :user_id
-      filter expr(not is_nil(parent(all_user_assocs.rejected_at)))
     end
   end
 
