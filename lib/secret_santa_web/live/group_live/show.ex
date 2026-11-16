@@ -5,8 +5,6 @@ defmodule SecretSantaWeb.GroupLive.Show do
 
   use SecretSantaWeb, live_view: :user_required
 
-  require Logger
-
   import SecretSantaWeb.ButtonComponents
 
   alias SecretSanta.Groups

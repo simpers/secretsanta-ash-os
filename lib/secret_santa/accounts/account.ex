@@ -13,7 +13,6 @@ defmodule SecretSanta.Accounts.Account do
       Ash.Notifier.PubSub,
     ]
 
-  require Logger
   require Ecto.Query
 
   import Ecto.Query

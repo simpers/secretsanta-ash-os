@@ -59,9 +59,6 @@ defimpl String.Chars, for: SecretSanta.Groups.Budget do
     |> Enum.join(" - ")
   end
 
-  def to_string(_),
-    do: "n/a"
-
   # defp dec_to_string(nil), do: "n/a"
   # defp dec_to_string(val = %Decimal{}), do: Decimal.to_string(val)
 

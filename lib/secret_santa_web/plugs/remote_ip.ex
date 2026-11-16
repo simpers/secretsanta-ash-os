@@ -3,8 +3,6 @@ defmodule SecretSantaWeb.Plugs.RemoteIp do
   Attaches the conn's remote IP address to [`Logger's`](`Logger`) metadata.
   """
 
-  require Logger
-
   @behaviour Plug
 
   def init(_opts) do

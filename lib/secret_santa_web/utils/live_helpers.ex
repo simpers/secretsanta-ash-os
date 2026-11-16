@@ -5,8 +5,6 @@ defmodule SecretSantaWeb.Utils.LiveHelpers do
 
   use Gettext, backend: SecretSantaWeb.Gettext
 
-  require Logger
-
   import SecretSantaWeb.Utils.AccountHelpers,
     only: [
       account_key: 0,

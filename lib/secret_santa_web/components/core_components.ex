@@ -32,8 +32,6 @@ defmodule SecretSantaWeb.CoreComponents do
 
   use SecretSantaWeb, :verified_routes
 
-  require Logger
-
   import SecretSantaWeb.ButtonComponents
 
   alias Phoenix.LiveView.JS
@@ -480,9 +478,6 @@ defmodule SecretSantaWeb.CoreComponents do
       <div class="divider divider-error">
         <.icon name="hero-user-circle" class="size-6 shrink-0" /> Account
       </div>
-      <li>
-        <.button variant="dropdown" navigate={~p"/account/profile"}>Profile</.button>
-      </li>
       <li>
         <.sign_out_button />
       </li>

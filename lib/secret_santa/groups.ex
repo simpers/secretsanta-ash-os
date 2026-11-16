@@ -76,10 +76,10 @@ defmodule SecretSanta.Groups do
   secret santa.
   """
   @spec group_ready?(Group.t() | String.t()) :: boolean() | {:error, any()}
-  def group_ready?(group = %Group{}) do
-    with {:ok, _hints} <- get_hints_of_group(group) do
-      {:error, :not_implemented}
-    end
+  def group_ready?(_group = %Group{}) do
+    # Readiness depends on the hints, which `get_hints_of_group/1` cannot load
+    # yet
+    {:error, :not_implemented}
   end
 
   def group_ready?(group_id) do

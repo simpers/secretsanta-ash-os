@@ -3,8 +3,6 @@ defmodule SecretSanta.Changes.AppendLeadAsParticipant do
 
   use Ash.Resource.Change
 
-  require Logger
-
   alias SecretSanta.Accounts.Account
   alias SecretSanta.Groups
   alias SecretSanta.Groups.Group

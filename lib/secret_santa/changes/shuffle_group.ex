@@ -69,13 +69,6 @@ defmodule SecretSanta.Changes.ShuffleGroup do
       {:error, :invalid_pairings} ->
         Logger.info("Reshuffling as somebody got themselves")
         shuffle_p(user_ids)
-
-      other_error ->
-        Logger.error("Unknown error occurred: #{inspect(other_error, pretty: true)}",
-          crash_reason: other_error
-        )
-
-        {:error, :unknown_error}
     end
   end
 

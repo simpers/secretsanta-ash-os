@@ -8,8 +8,6 @@ defmodule SecretSantaWeb.ButtonComponents do
 
   use SecretSantaWeb, :verified_routes
 
-  require Logger
-
   @button_variants %{
     nil => "btn-primary btn-soft",
     "accent" => "btn-accent",
