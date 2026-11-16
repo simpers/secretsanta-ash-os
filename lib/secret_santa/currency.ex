@@ -44,6 +44,7 @@ defmodule SecretSanta.Currency do
   }
 
   @currency_set @currency_map |> Map.keys() |> MapSet.new()
+  @currency_by_code Map.new(@currency_set, &{Atom.to_string(&1), &1})
 
   @impl Ash.Type
   def describe(_constraints) do
@@ -96,22 +97,22 @@ defmodule SecretSanta.Currency do
 
   # ! private functions
 
+  # Looked up by code, so input never creates atoms
   defp common_caster(value) do
-    try do
-      value
-      |> String.downcase()
-      |> String.to_existing_atom()
-      |> validate_and_return()
-    catch
-      _ ->
-        {:error, {:invalid_currency_code, value}}
+    case Map.fetch(@currency_by_code, String.downcase(value)) do
+      {:ok, currency} -> {:ok, currency}
+      :error -> invalid_currency(value)
     end
   end
 
   defp validate_and_return(value) do
     if validate(value),
       do: {:ok, value},
-      else: {:error, {:invalid_currency_code, value}}
+      else: invalid_currency(value)
+  end
+
+  defp invalid_currency(value) do
+    {:error, message: "is not a supported currency: %{code}", code: inspect(value)}
   end
 
   defp validate(value) do

@@ -39,4 +39,14 @@ defmodule SecretSanta.CurrencyTest do
       end
     end
   end
+
+  describe "Unsupported currencies" do
+    test "are refused, whether or not they exist as atoms" do
+      for value <- ["XYZ", "not-a-currency-#{System.unique_integer()}", "JPY", :jpy, :ok] do
+        for fun <- [&Currency.cast_input/2, &Currency.cast_stored/2, &Currency.dump_to_native/2] do
+          assert {:error, [message: _, code: _]} = fun.(value, [])
+        end
+      end
+    end
+  end
 end
