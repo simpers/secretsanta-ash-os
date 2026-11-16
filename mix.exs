@@ -4,6 +4,9 @@ defmodule SecretSanta.MixProject do
   @ash_deps ~w(ash ash_authentication ash_authentication_phoenix ash_phoenix ash_postgres)a
   @ash_fork_owner "simpers"
 
+  # Deps in private repositories, which are only fetched with `GET_PRIV_DEPS=true`
+  @private_deps ~w(fixer)a
+
   def project do
     [
       app: :secret_santa,
@@ -12,7 +15,7 @@ defmodule SecretSanta.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
-      deps: resolve_ash_deps(deps()),
+      deps: deps() |> resolve_ash_deps() |> reject_private_deps(),
       docs: docs(),
       releases: releases(),
     ]
@@ -243,6 +246,18 @@ defmodule SecretSanta.MixProject do
         {app, path: path, override: true}
     end
   end
+
+  # Anyone without access to the private repositories can still fetch and build
+  # the project. Set `GET_PRIV_DEPS=true`, e.g. in `mise.local.toml`, to get them.
+  defp reject_private_deps(deps) do
+    if get_private_deps?() do
+      deps
+    else
+      Enum.reject(deps, &(elem(&1, 0) in @private_deps))
+    end
+  end
+
+  defp get_private_deps?(), do: System.get_env("GET_PRIV_DEPS") == "true"
 
   defp resolve_git_sha_env() do
     System.get_env("GIT_VERSION_SHA", "dev")

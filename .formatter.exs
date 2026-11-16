@@ -18,10 +18,11 @@ locals_without_parens = [
   timestamp: 2,
 ]
 
-# `:fixer` only exists in `:dev`, and `mix format` raises on a plugin it cannot
-# load
+# `:fixer` is only a dep in `:dev` with `GET_PRIV_DEPS=true` (see `mix.exs`), and
+# `mix format` raises on a plugin it cannot load
 fixer_plugins =
-  if Mix.env() == :dev and File.dir?(Path.join(__DIR__, "deps/fixer")) do
+  if Mix.env() == :dev and System.get_env("GET_PRIV_DEPS") == "true" and
+       File.dir?(Path.join(__DIR__, "deps/fixer")) do
     [Fixer.FormatterPlugin]
   else
     []

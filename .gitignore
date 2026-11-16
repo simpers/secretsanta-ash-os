@@ -37,6 +37,7 @@ npm-debug.log
 /assets/node_modules/
 
 /.envrc
+/mise.local.toml
 
 # Ignore generated js hook files for components
 assets/js/_hooks/
