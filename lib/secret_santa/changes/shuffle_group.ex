@@ -10,51 +10,38 @@ defmodule SecretSanta.Changes.ShuffleGroup do
 
   alias SecretSanta.Groups.Pair
 
-  @impl true
-  def atomic?() do
-    true
-  end
+  # With two people, each would just buy for the other
+  @min_participants 3
 
   @impl true
-  def atomic(changeset, [data_key: data_key], _context) do
-    changeset
-    |> change_p(data_key)
+  def change(changeset, [data_key: data_key], context) do
+    Ash.Changeset.before_action(changeset, &shuffle_pairs(&1, data_key, context))
   end
 
   # ! private functions
 
-  defp change_p(changeset, data_key) do
-    changeset
-    |> Ash.Changeset.get_data(data_key)
-    |> Enum.map(& &1.id)
-    |> shuffle()
-    |> case do
-      {:ok, pairs} ->
-        {:ok,
-         changeset
-         |> Ash.Changeset.change_attribute(:pairs, pairs)}
+  # Loads the participants fresh, since the record passed in may be stale
+  defp shuffle_pairs(changeset, data_key, context) do
+    with {:ok, record} <- Ash.load(changeset.data, data_key, Ash.Context.to_opts(context)),
+         {:ok, pairs} <- record |> Map.fetch!(data_key) |> Enum.map(& &1.id) |> shuffle() do
+      Ash.Changeset.force_change_attribute(changeset, :pairs, pairs)
+    else
+      {:error, :too_few_participants} ->
+        Ash.Changeset.add_error(changeset,
+          field: :pairs,
+          message: "needs at least #{@min_participants} participants to shuffle"
+        )
 
-      {:error, :empty_list} ->
-        {:ok, changeset}
-
-      {:error, :invalid_pairings} ->
-        raise RuntimeError, "should never be here! Fix this bug"
+      {:error, error} ->
+        Ash.Changeset.add_error(changeset, error)
     end
   end
 
-  defp shuffle([]) do
-    {:error, :empty_list}
+  defp shuffle(user_ids) when length(user_ids) < @min_participants do
+    {:error, :too_few_participants}
   end
 
-  defp shuffle([_one]) do
-    {:error, :too_few_users}
-  end
-
-  defp shuffle([_one, _two]) do
-    {:error, :too_few_users}
-  end
-
-  defp shuffle(user_ids = [element | _]) when is_list(user_ids) and is_binary(element) do
+  defp shuffle(user_ids) do
     shuffle_p(user_ids)
   end
 
