@@ -33,6 +33,13 @@ defmodule SecretSanta.Groups.Group do
     on_missing: :ignore,
   ]
 
+  # Withdrawing an invitation removes it, rather than using the join resource's
+  # primary destroy, which is a soft delete
+  @remove_participants_relationship [
+    type: :remove,
+    on_match: {:unrelate, :destroy},
+  ]
+
   @default_loads [
     :all_user_assocs,
     :all_users,
@@ -105,7 +112,7 @@ defmodule SecretSanta.Groups.Group do
 
       argument :participants, {:array, :map}, allow_nil?: false
 
-      change manage_relationship(:participants, :all_users, type: :remove)
+      change manage_relationship(:participants, :all_users, @remove_participants_relationship)
     end
 
     update :uninvite_participants_by_ids do
@@ -113,7 +120,7 @@ defmodule SecretSanta.Groups.Group do
 
       argument :ids, {:array, :nanoid}, allow_nil?: false
 
-      change manage_relationship(:ids, :all_users, type: :remove)
+      change manage_relationship(:ids, :all_users, @remove_participants_relationship)
     end
 
     update :shuffle do
