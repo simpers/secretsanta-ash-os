@@ -118,6 +118,7 @@ defmodule SecretSanta.Accounts.Account do
 
     tokens do
       enabled? true
+      store_all_tokens? true
       require_token_presence_for_authentication? true
       signing_secret Secrets
       token_resource Token

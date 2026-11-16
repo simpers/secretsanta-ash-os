@@ -89,8 +89,14 @@ defmodule SecretSanta.MixProject do
 
       # Ash
       {:ash, "~> 3.23"},
-      {:ash_authentication, "~> 5.0.0-rc.1"},
-      {:ash_authentication_phoenix, "~> 3.0.0-rc.0"},
+      # WebAuthn, until team-alembic/ash_authentication#1178 and
+      # team-alembic/ash_authentication_phoenix#780 are released
+      {:ash_authentication,
+       github: "simpers/ash_authentication", branch: "feat/webauthn-no-identity", override: true},
+      {:ash_authentication_phoenix,
+       github: "simpers/ash_authentication_phoenix",
+       branch: "feat/webauthn-no-identity",
+       override: true},
       {:ash_phoenix, "~> 2.3"},
       {:ash_postgres, "~> 2.8"},
 
