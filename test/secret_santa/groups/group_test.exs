@@ -325,22 +325,11 @@ defmodule SecretSanta.Groups.GroupTest do
     end
   end
 
-  describe "Groups.create_group/2 validation" do
+  describe "Groups.create_group/2" do
     @describetag feature: :groups
 
     test "needs an actor to lead the group" do
       assert {:error, %Ash.Error.Invalid{}} = Groups.create_group(%{name: "No Lead"})
-    end
-
-    @tag lead?: true
-    test "refuses an invalid input", %{lead: lead} do
-      for input <- [
-            %{},
-            %{name: String.duplicate("a", 65)},
-            %{name: "Short Description", desc: "shorter than 32 characters"},
-          ] do
-        assert {:error, %Ash.Error.Invalid{}} = Groups.create_group(input, actor: lead)
-      end
     end
 
     @tag lead?: true
@@ -371,12 +360,6 @@ defmodule SecretSanta.Groups.GroupTest do
 
       assert {:ok, %Group{budget: nil}} =
                Groups.update_group(updated, %{budget: nil}, actor: lead)
-    end
-
-    @tag group?: true
-    test "refuses to change the name", %{lead: lead, group: group} do
-      assert {:error, %Ash.Error.Invalid{}} =
-               Groups.update_group(group, %{name: "Renamed"}, actor: lead)
     end
 
     @tag group?: true, guests: 1

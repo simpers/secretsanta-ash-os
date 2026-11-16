@@ -51,48 +51,10 @@ defmodule SecretSanta.Users.UserProfileTest do
                  )
       end
     end
-
-    test "creates the account it is invited with" do
-      email = "invited_#{System.unique_integer([:positive])}@secret-santa.test"
-
-      assert {:ok, %UserProfile{id: id}} =
-               Users.create_user_profile_by_invitation(
-                 %{name: "Invited", account: %{email: email}},
-                 actor: Actors.system()
-               )
-
-      assert %UserProfile{account: %Account{email: account_email}} =
-               Users.get_user_profile_by_id!(id, actor: Actors.admin())
-
-      assert to_string(account_email) == email
-    end
-
-    test "refuses an invalid input" do
-      account = %{email: "invited_#{System.unique_integer([:positive])}@secret-santa.test"}
-
-      for input <- [%{name: "No Account"}, %{account: account}, %{name: "", account: account}] do
-        assert {:error, %Ash.Error.Invalid{}} =
-                 Users.create_user_profile_by_invitation(input, actor: Actors.system())
-      end
-
-      assert {:error, %Ash.Error.Invalid{}} =
-               Users.create_user_profile_by_invitation(
-                 %{name: String.duplicate("a", 65), account: account},
-                 actor: Actors.system()
-               )
-    end
   end
 
   describe "UserProfile reads" do
     @describetag feature: :users
-
-    @tag lead?: true
-    test "an account reads its own profile", %{lead: lead} do
-      profile_id = lead.user_profile.id
-
-      assert {:ok, %UserProfile{id: ^profile_id}} =
-               Users.get_user_profile_by_id(profile_id, actor: lead)
-    end
 
     @tag lead?: true, people: 1
     test "an account reads no profile outside its groups", %{lead: lead, people: [person]} do

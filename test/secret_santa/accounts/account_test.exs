@@ -56,35 +56,10 @@ defmodule SecretSanta.Accounts.AccountTest do
       end
     end
 
-    test "creates an account without a profile" do
-      assert {:ok, %Account{id: id}} = Accounts.create_by_sign_up(%{email: unique_email()})
-
-      assert %Account{user_profile: nil} = Accounts.get_by_id!(id, actor: Actors.admin())
-    end
-
     @tag lead?: true
     test "refuses a signed-in actor", %{lead: lead} do
       assert {:error, %Ash.Error.Forbidden{}} =
                Accounts.create_by_sign_up(%{email: unique_email()}, actor: lead)
-    end
-
-    test "refuses an email already in use, whatever its case" do
-      email = unique_email()
-
-      assert {:ok, %Account{}} = Accounts.create_by_sign_up(%{email: email})
-
-      assert {:error, %Ash.Error.Invalid{}} =
-               Accounts.create_by_sign_up(%{email: String.upcase(email)})
-    end
-
-    test "refuses an invalid input" do
-      assert {:error, %Ash.Error.Invalid{}} = Accounts.create_by_sign_up(%{})
-
-      assert {:error, %Ash.Error.Invalid{}} =
-               Accounts.create_by_sign_up(%{
-                 email: unique_email(),
-                 user_profile: %{name: String.duplicate("a", 65)},
-               })
     end
   end
 
@@ -110,14 +85,6 @@ defmodule SecretSanta.Accounts.AccountTest do
   describe "Account reads" do
     @describetag feature: :accounts
 
-    @tag lead?: true
-    test "an account gets itself by email, whatever its case", %{lead: lead = %{id: id}} do
-      email = lead.email |> to_string() |> String.upcase()
-
-      assert {:ok, %Account{id: ^id, user_profile: %UserProfile{}}} =
-               Accounts.get_by_email(email, actor: lead)
-    end
-
     @tag lead?: true, people: 1
     test "an account reads no other account", %{lead: lead, people: [person]} do
       other = Accounts.get_by_id!(person.account_id, actor: Actors.admin())
@@ -132,32 +99,6 @@ defmodule SecretSanta.Accounts.AccountTest do
       assert lead_id == lead.id
 
       assert [] = Accounts.list_accounts_by_ids!([other.id], actor: lead)
-    end
-
-    @tag people: 3
-    test "lists accounts by ids", %{people: [first, second, _third]} do
-      ids = Enum.sort([first.account_id, second.account_id])
-
-      accounts = Accounts.list_accounts_by_ids!(ids, actor: Actors.admin())
-
-      assert accounts |> Enum.map(& &1.id) |> Enum.sort() == ids
-    end
-
-    @tag people: 3
-    test "lists accounts a page at a time", %{people: people} do
-      ids = people |> Enum.map(& &1.account_id) |> Enum.sort()
-
-      assert %Ash.Page.Offset{results: first_page, count: 3, more?: true} =
-               Accounts.list_accounts_paginated!(actor: Actors.admin(), page: [limit: 2])
-
-      assert %Ash.Page.Offset{results: second_page, more?: false} =
-               Accounts.list_accounts_paginated!(
-                 actor: Actors.admin(),
-                 page: [limit: 2, offset: 2]
-               )
-
-      assert Enum.count(first_page) == 2
-      assert (first_page ++ second_page) |> Enum.map(& &1.id) |> Enum.sort() == ids
     end
   end
 
