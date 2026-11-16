@@ -3,6 +3,10 @@ import Config
 # Ash
 config :ash, :default_belongs_to_type, :string
 
+# Counts string length the way Postgres does, so `max_length` also bounds what
+# gets stored. Required since Ash 3.37.
+config :ash, default_string_length_count: :codepoints
+
 config :ash,
   custom_types: [
     currency: SecretSanta.Currency,

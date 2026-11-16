@@ -88,7 +88,7 @@ defmodule SecretSanta.MixProject do
        git: "git@github.com:simpers/fixer", ref: "1619bbd75d15", only: :dev, optional: true},
 
       # Ash
-      {:ash, "~> 3.23"},
+      {:ash, "~> 3.37"},
       # WebAuthn, until team-alembic/ash_authentication#1178 and
       # team-alembic/ash_authentication_phoenix#780 are released
       {:ash_authentication,
@@ -98,7 +98,7 @@ defmodule SecretSanta.MixProject do
        branch: "feat/webauthn-no-identity",
        override: true},
       {:ash_phoenix, "~> 2.3"},
-      {:ash_postgres, "~> 2.8"},
+      {:ash_postgres, "~> 2.16"},
 
       # cache
       {:nebulex, "~> 2.6"},
@@ -114,6 +114,10 @@ defmodule SecretSanta.MixProject do
       {:jason, "~> 1.2"},
       {:nanoid, "~> 2.1"},
       {:number, "~> 1.0"},
+      # `number` caps decimal at 2.x, but Ecto 3.14, and so recent Ash, needs
+      # 3.x. Decimal 3 only tightened its precision defaults, and `number`
+      # calls nothing it changed.
+      {:decimal, "~> 3.0", override: true},
       {:picosat_elixir, "~> 0.2.3"},
       {:stream_data, "~> 1.2"},
 
@@ -121,9 +125,6 @@ defmodule SecretSanta.MixProject do
       {:ecto_sql, "~> 3.10"},
       {:phoenix_ecto, "~> 4.4"},
       {:postgrex, ">= 0.0.0"},
-
-      # decorate
-      {:decorator, "~> 1.4"},
 
       # email
       {:swoosh, "~> 1.3"},
@@ -159,7 +160,6 @@ defmodule SecretSanta.MixProject do
       {:opentelemetry_phoenix, "~> 2.0"},
       {:opentelemetry_semantic_conventions, "~> 1.27", override: true},
       {:opentelemetry_tesla, "~> 2.4"},
-      {:open_telemetry_decorator, "~> 1.5"},
 
       # {:opentelemetry_dataloader, "~> 0.1"},
       # {:opentelemetry_nebulex, "~> 0.1"},
@@ -179,7 +179,7 @@ defmodule SecretSanta.MixProject do
       {:floki, ">= 0.36.2", only: :test},
       {:freedom_formatter, "~> 2.1", only: [:dev, :test]},
       # {:freedom_formatter, path: "../freedom_formatter", only: [:dev, :test]},
-      {:hammox, "~> 0.7.0", only: :test},
+      {:hammox, "~> 1.0", only: :test},
       {:heroicons,
        github: "tailwindlabs/heroicons",
        tag: "v2.2.0",
