@@ -101,7 +101,7 @@ defmodule SecretSanta.MixProject do
       {:ash_postgres, "~> 2.16"},
 
       # cache
-      {:nebulex, "~> 2.6"},
+      {:nebulex, "~> 3.1"},
 
       # certificates
       {:castore, "~> 1.0", override: true},
