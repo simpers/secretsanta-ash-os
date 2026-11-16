@@ -20,10 +20,15 @@ defmodule SecretSanta.Groups.GroupTest do
   alias SecretSanta.Accounts.Account
   alias SecretSanta.Actors
   alias SecretSanta.Groups
+  alias SecretSanta.Groups.Budget
   alias SecretSanta.Groups.Group
   alias SecretSanta.Groups.UserGroup
   alias SecretSanta.Users
   alias SecretSanta.Users.UserProfile
+
+  defp unique_email() do
+    "invited_#{System.unique_integer([:positive])}@secret-santa.test"
+  end
 
   defp actor!() do
     actor()
@@ -320,88 +325,155 @@ defmodule SecretSanta.Groups.GroupTest do
     end
   end
 
-  # describe "Groups.Budgets" do
-  #   @describetag feature: :groups
-  #
-  #   @tag lead?: true
-  #   test "can set a valid budget", %{lead: lead} do
-  #     amount = Decimal.new("1000.00")
-  #
-  #     args =
-  #       %{
-  #         name: "Budget Santa",
-  #         budget: %{max: amount, currency: "SEK"},
-  #       }
-  #
-  #     group = %Group{budget: budget} = Groups.create_group!(args, actor: lead)
-  #
-  #     assert group.name == args[:name]
-  #     assert group.lead_santa_id == lead.user_profile.id
-  #
-  #     refute is_nil(budget)
-  #     assert to_string(budget) == "1 000 kr"
-  #
-  #     assert Decimal.eq?(budget.max, amount)
-  #   end
-  #
-  #   @tag lead?: true, group?: %{max: 1000, currency: :sek}
-  #   test "can update a valid budget", %{lead: lead = %Account{}, group: group = %Group{}} do
-  #     refute is_nil(group.budget), "budget was expected to not be nil!"
-  #     assert to_string(group.budget) == "1 000 kr"
-  #
-  #     first_budget = group.budget
-  #
-  #     new_amount = Decimal.new("10.00")
-  #
-  #     args =
-  #       %{
-  #         budget: %{max: new_amount, currency: "EUR"},
-  #       }
-  #
-  #     %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
-  #
-  #     refute first_budget == budget,
-  #            "the budget is still the same as before! #{first_budget} == #{budget}"
-  #
-  #     refute is_nil(budget)
-  #     assert Decimal.eq?(budget.max, new_amount)
-  #     assert to_string(budget) == "€10"
-  #
-  #     new_min = Decimal.new("5.00")
-  #
-  #     args =
-  #       %{
-  #         budget: %{max: new_amount, min: new_min, currency: "EUR"},
-  #       }
-  #
-  #     %Group{budget: final_budget} = Groups.update_group!(group, args, actor: lead)
-  #
-  #     refute budget == final_budget,
-  #            "the budget is still the same as before! #{budget} == #{final_budget}"
-  #
-  #     refute is_nil(budget)
-  #     assert Decimal.eq?(budget.max, new_amount)
-  #     assert to_string(budget) == "€10"
-  #   end
-  #
-  #   @tag lead?: true, group?: %{max: 100, currency: :gbp}
-  #   test "can remove a valid budget", %{lead: lead, group: group = %Group{}} do
-  #     assert to_string(group.budget) == "£100"
-  #
-  #     args = %{budget: nil}
-  #
-  #     %Group{budget: budget} = Groups.update_group!(group, args, actor: lead)
-  #
-  #     assert is_nil(budget)
-  #   end
-  # end
+  describe "Groups.create_group/2 validation" do
+    @describetag feature: :groups
 
-  # describe "Groups.shuffle/1" do
-  #   @tag feature: :groups, guests: 3
-  #   test "can shuffle", %{lead: lead = %_{}, group: group = %Group{}} do
-  #     %Group{pairs: pairs} = Groups.shuffle!(group, actor: lead)
-  #
-  #     assert Enum.count(pairs) == 4
-  #   end
-  # end
+    test "needs an actor to lead the group" do
+      assert {:error, %Ash.Error.Invalid{}} = Groups.create_group(%{name: "No Lead"})
+    end
+
+    @tag lead?: true
+    test "refuses an invalid input", %{lead: lead} do
+      for input <- [
+            %{},
+            %{name: String.duplicate("a", 65)},
+            %{name: "Short Description", desc: "shorter than 32 characters"},
+          ] do
+        assert {:error, %Ash.Error.Invalid{}} = Groups.create_group(input, actor: lead)
+      end
+    end
+
+    @tag lead?: true
+    test "invites new people by their name and email", %{lead: lead} do
+      invited = for n <- 1..2, do: %{name: "Invited #{n}", account: %{email: unique_email()}}
+
+      assert {:ok, %Group{id: group_id}} =
+               Groups.create_group(%{name: "Fresh Santa", invited_users: invited}, actor: lead)
+
+      assert %Group{invitee_count: 2, participant_count: 1, user_count: 3} =
+               Groups.get_group_by_id!(group_id, actor: lead)
+    end
+  end
+
+  describe "Groups.update_group/3" do
+    @describetag feature: :groups
+
+    @tag group?: true
+    test "the lead changes the description and budget", %{lead: lead, group: group} do
+      desc = "A group for everyone at the office, and their plus ones."
+
+      assert {:ok, updated = %Group{desc: ^desc, budget: %Budget{currency: :eur}}} =
+               Groups.update_group(
+                 group,
+                 %{desc: desc, budget: %{max: 10, currency: "EUR"}},
+                 actor: lead
+               )
+
+      assert {:ok, %Group{budget: nil}} =
+               Groups.update_group(updated, %{budget: nil}, actor: lead)
+    end
+
+    @tag group?: true
+    test "refuses to change the name", %{lead: lead, group: group} do
+      assert {:error, %Ash.Error.Invalid{}} =
+               Groups.update_group(group, %{name: "Renamed"}, actor: lead)
+    end
+
+    @tag group?: true, guests: 1
+    test "a guest cannot update the group", %{group: group, guests: [guest]} do
+      desc = "A group for everyone at the office, and their plus ones."
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Groups.update_group(group, %{desc: desc}, actor: guest)
+    end
+  end
+
+  describe "Group invitations" do
+    @describetag feature: :groups
+
+    @tag group?: true
+    test "inviting someone already in the group changes nothing", %{lead: lead, group: group} do
+      assert {:ok, %Group{}} =
+               Groups.invite_participants_by_ids(group, [lead.user_profile.id], actor: lead)
+
+      assert %Group{user_count: 1, participant_count: 1, invitee_count: 0} =
+               Groups.get_group_by_id!(group.id, actor: lead)
+    end
+
+    @tag group?: true, people: 2
+    test "the lead withdraws invitations by id",
+         %{lead: lead, group: group, people: [kept, withdrawn]} do
+      group = Groups.invite_participants!(group, [kept, withdrawn], actor: lead)
+
+      assert {:ok, %Group{}} =
+               Groups.uninvite_participants_by_ids(group, [withdrawn.id], actor: lead)
+
+      kept_id = kept.id
+
+      assert %Group{invitees: [%UserProfile{id: ^kept_id}], user_count: 2} =
+               Groups.get_group_by_id!(group.id, actor: lead)
+    end
+
+    @tag group?: true, people: 1
+    test "the lead withdraws invitations by profile",
+         %{lead: lead, group: group, people: [person]} do
+      group = Groups.invite_participants!(group, [person], actor: lead)
+
+      assert {:ok, %Group{}} = Groups.uninvite_participants(group, [person], actor: lead)
+
+      assert %Group{invitee_count: 0, user_count: 1} =
+               Groups.get_group_by_id!(group.id, actor: lead)
+    end
+
+    @tag group?: true, guests: 1, people: 1
+    test "a guest cannot invite or withdraw invitations",
+         %{group: group, guests: [guest], people: [person]} do
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Groups.invite_participants_by_ids(group, [person.id], actor: guest)
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Groups.uninvite_participants_by_ids(group, [guest.user_profile.id], actor: guest)
+    end
+  end
+
+  describe "Group deletion" do
+    @describetag feature: :groups
+
+    @tag group?: true
+    test "deleting keeps the group, marked as deleted", %{lead: lead, group: group} do
+      assert :ok = Groups.delete_group(group, actor: lead)
+
+      assert %Group{deleted_at: %DateTime{}} = Groups.get_group_by_id!(group.id, actor: lead)
+    end
+
+    @tag group?: true, guests: 1
+    test "a guest cannot delete or destroy the group", %{group: group, guests: [guest]} do
+      assert {:error, %Ash.Error.Forbidden{}} = Groups.delete_group(group, actor: guest)
+      assert {:error, %Ash.Error.Forbidden{}} = Groups.destroy_group(group, actor: guest)
+    end
+
+    @tag group?: true, guests: 1
+    test "destroying removes the group and its memberships", %{lead: lead, group: group} do
+      assert :ok = Groups.destroy_group(group, actor: lead)
+
+      assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
+               Groups.get_group_by_id(group.id, actor: Actors.admin())
+
+      assert [] = Groups.list_user_groups_by_group_id!(group.id)
+    end
+  end
+
+  describe "Group.can_shuffle" do
+    @describetag feature: :groups
+
+    @tag group?: true, guests: 1
+    test "is false below three participants", %{lead: lead, group: group} do
+      assert %Group{can_shuffle: false} = Ash.load!(group, :can_shuffle, actor: lead)
+    end
+
+    @tag group?: true, guests: 2
+    test "is true from three participants", %{lead: lead, group: group} do
+      assert %Group{can_shuffle: true} = Ash.load!(group, :can_shuffle, actor: lead)
+    end
+  end
 end
