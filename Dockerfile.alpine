@@ -1,12 +1,15 @@
 # The version of Alpine to use for the final image
-# This should match the version of Alpine that the `elixir:1.7.2-alpine` image uses
-ARG ALPINE_VERSION=3.20
+# This should match the version of Alpine that the `erlang:*-alpine` image below
+# is built on, see https://github.com/erlang/docker-erlang-otp
+ARG ALPINE_VERSION=3.24
 
-FROM erlang:27.1.2-alpine AS elixir-builder-alpine
+FROM erlang:29.1.2-alpine AS elixir-builder-alpine
+
+# `mix santa.elixir_release [VERSION]` prints these two
+ENV ELIXIR_VERSION="v1.20.5"
+ARG ELIXIR_SHA256SUM="3d99f2e129418800817e0e5a3ce4812c34537a32d50e37578189e90c79de7062"
 
 # elixir expects utf8.
-ENV ELIXIR_VERSION="v1.17.3"
-ARG ELIXIR_SHA256SUM="6116c14d5e61ec301240cebeacbf9e97125a4d45cd9071e65e0b958d5ebf3890"
 ENV LANG en_US.UTF-8
 ENV LANGUAGE en_US:en
 ENV LC_ALL en_US.UTF-8
