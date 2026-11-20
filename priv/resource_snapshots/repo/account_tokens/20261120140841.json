@@ -87,10 +87,11 @@
   ],
   "base_filter": null,
   "check_constraints": [],
+  "create_table_options": null,
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "0DBC410B0A01CEF2C070F95015E30626F2597DB3739EDAFE6C290C25D2923057",
+  "hash": "6CF93348B8C9052BCA8A9A3839EEAA75F516754FA029AA36143695549EFC0336",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -99,5 +100,6 @@
   },
   "repo": "Elixir.SecretSanta.Repo",
   "schema": null,
-  "table": "account_tokens"
+  "table": "account_tokens",
+  "temporal": null
 }

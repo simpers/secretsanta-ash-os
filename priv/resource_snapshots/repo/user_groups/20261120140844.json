@@ -12,6 +12,8 @@
         "destination_attribute_default": null,
         "destination_attribute_generated": null,
         "index?": false,
+        "index_where": null,
+        "match_tenant?": false,
         "match_type": null,
         "match_with": null,
         "multitenancy": {
@@ -43,6 +45,8 @@
         "destination_attribute_default": null,
         "destination_attribute_generated": null,
         "index?": false,
+        "index_where": null,
+        "match_tenant?": false,
         "match_type": null,
         "match_with": null,
         "multitenancy": {
@@ -125,10 +129,11 @@
   ],
   "base_filter": null,
   "check_constraints": [],
+  "create_table_options": null,
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "C27639EE85FA676CDD9582C8ED34998A71F25E481DA5C1BF26E042CF09E7DEE0",
+  "hash": "91B3019B9D11A04D1168780F8E7DDD10BECAA58A8C2B5E18048A3619F4D476DE",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -137,5 +142,6 @@
   },
   "repo": "Elixir.SecretSanta.Repo",
   "schema": null,
-  "table": "user_groups"
+  "table": "user_groups",
+  "temporal": null
 }

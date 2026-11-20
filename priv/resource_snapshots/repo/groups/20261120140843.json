@@ -135,6 +135,8 @@
         "destination_attribute_default": null,
         "destination_attribute_generated": null,
         "index?": false,
+        "index_where": null,
+        "match_tenant?": false,
         "match_type": null,
         "match_with": null,
         "multitenancy": {
@@ -157,10 +159,11 @@
   ],
   "base_filter": null,
   "check_constraints": [],
+  "create_table_options": null,
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "568330E8E5CD403B0B5FEF1F81777F912B10CE33B4FD9A90B3B269A1462CC522",
+  "hash": "34987413C7BC6329F2754F4CB5A11F9FB3C787C1316EF3292006961B0A2A0543",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -169,5 +172,6 @@
   },
   "repo": "Elixir.SecretSanta.Repo",
   "schema": null,
-  "table": "groups"
+  "table": "groups",
+  "temporal": null
 }

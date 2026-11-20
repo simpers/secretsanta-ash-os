@@ -1,4 +1,4 @@
-defmodule SecretSanta.Repo.Migrations.MigrateResourcesExtensions1 do
+defmodule SecretSanta.Repo.Migrations.InitialExtensions1 do
   @moduledoc """
   Installs any extensions that are mentioned in the repo's `installed_extensions/0` callback
 
@@ -101,6 +101,21 @@ defmodule SecretSanta.Repo.Migrations.MigrateResourcesExtensions1 do
     """)
 
     execute("""
+    CREATE OR REPLACE FUNCTION ash_required(value ANYCOMPATIBLE, payload jsonb)
+    RETURNS ANYCOMPATIBLE AS $$
+    BEGIN
+      IF value IS NULL THEN
+        RAISE EXCEPTION 'ash_error: %', payload::text;
+      END IF;
+
+      RETURN value;
+    END;
+    $$ LANGUAGE plpgsql
+    STABLE
+    SET search_path = '';
+    """)
+
+    execute("""
     CREATE OR REPLACE FUNCTION uuid_generate_v7()
     RETURNS UUID
     AS $$
@@ -128,29 +143,20 @@ defmodule SecretSanta.Repo.Migrations.MigrateResourcesExtensions1 do
     VOLATILE;
     """)
 
-    execute("""
-    CREATE OR REPLACE FUNCTION timestamp_from_uuid_v7(_uuid uuid)
-    RETURNS TIMESTAMP WITHOUT TIME ZONE
-    AS $$
-      SELECT to_timestamp(('x0000' || substr(_uuid::TEXT, 1, 8) || substr(_uuid::TEXT, 10, 4))::BIT(64)::BIGINT::NUMERIC / 1000);
-    $$
-    LANGUAGE SQL
-    SET search_path = ''
-    IMMUTABLE PARALLEL SAFE STRICT;
-    """)
-
     execute("CREATE EXTENSION IF NOT EXISTS \"citext\"")
     execute("CREATE EXTENSION IF NOT EXISTS \"pg_trgm\"")
+    execute("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"")
   end
 
   def down do
     # Uncomment this if you actually want to uninstall the extensions
     # when this migration is rolled back:
     execute(
-      "DROP FUNCTION IF EXISTS uuid_generate_v7(), timestamp_from_uuid_v7(uuid), ash_raise_error(jsonb), ash_raise_error(jsonb, ANYCOMPATIBLE), ash_elixir_and(BOOLEAN, ANYCOMPATIBLE), ash_elixir_and(ANYCOMPATIBLE, ANYCOMPATIBLE), ash_elixir_or(ANYCOMPATIBLE, ANYCOMPATIBLE), ash_elixir_or(BOOLEAN, ANYCOMPATIBLE), ash_trim_whitespace(text[])"
+      "DROP FUNCTION IF EXISTS uuid_generate_v7(), ash_raise_error(jsonb), ash_raise_error(jsonb, ANYCOMPATIBLE), ash_elixir_and(BOOLEAN, ANYCOMPATIBLE), ash_elixir_and(ANYCOMPATIBLE, ANYCOMPATIBLE), ash_elixir_or(ANYCOMPATIBLE, ANYCOMPATIBLE), ash_elixir_or(BOOLEAN, ANYCOMPATIBLE), ash_trim_whitespace(text[]), ash_required(ANYCOMPATIBLE, jsonb)"
     )
 
     # execute("DROP EXTENSION IF EXISTS \"citext\"")
     # execute("DROP EXTENSION IF EXISTS \"pg_trgm\"")
+    # execute("DROP EXTENSION IF EXISTS \"uuid-ossp\"")
   end
 end
